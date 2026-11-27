@@ -26,6 +26,15 @@ object JsonSchemaValidator {
 
   val parser = JawnParser(allowDuplicateKeys = false)
 
+  private val authConfigSchemas = Map(
+    "hmrc"         -> "hmrcAuthConfig",
+    "hmrcVerified" -> "hmrcVerifiedAuthConfig",
+    "email"        -> "emailAuthConfig",
+    "composite"    -> "compositeAuthConfig",
+    "hmrcAny"      -> "hmrcAnyAuthConfig",
+    "anonymous"    -> "anonymousAuthConfig"
+  )
+
   def checkSchema(
     json: String,
     schema: String,
@@ -49,13 +58,43 @@ object JsonSchemaValidator {
       case Left(parsingFailure) =>
         Left(SchemaValidationException("Schema error: " + parsingFailure))
       case Right(schemaJson) =>
-        val formTemplateSchema: Schema = Schema.load(schemaJson)
+        val selectedSchema = selectAuthConfigSchema(schemaJson, filteredJson)
+        val formTemplateSchema: Schema = Schema.load(selectedSchema)
         val validated: ValidatedNel[ValidationError, Unit] = formTemplateSchema.validate(filteredJson)
 
         validated.leftMap { errors =>
-          errorParser(errors, schemaJson, filteredJson)
+          errorParser(errors, selectedSchema, filteredJson)
         }.toEither
     }
+
+  private def selectAuthConfigSchema(schema: Json, json: Json): Json = {
+    val authModulePattern = s"^(${authConfigSchemas.keys.mkString("|")})$$"
+    val selectedAuthConfig = json.hcursor
+      .downField("authConfig")
+      .get[String]("authModule")
+      .toOption
+      .flatMap(authConfigSchemas.get)
+      .fold(
+        Json.obj(
+          "type"     -> Json.fromString("object"),
+          "required" -> Json.arr(Json.fromString("authModule")),
+          "properties" -> Json.obj(
+            "authModule" -> Json.obj(
+              "type"    -> Json.fromString("string"),
+              "pattern" -> Json.fromString(authModulePattern)
+            )
+          )
+        )
+      )(definition => Json.obj("$ref" -> Json.fromString(s"#/$$defs/$definition")))
+
+    schema.mapObject { root =>
+      root("$defs").flatMap(_.asObject) match {
+        case Some(definitions) =>
+          root.add("$defs", Json.fromJsonObject(definitions.add("authConfig", selectedAuthConfig)))
+        case None => root
+      }
+    }
+  }
 
   private def removeUnderscoreKeysAndCommentsPreservingTopId(json: Json): Json =
     json.arrayOrObject(

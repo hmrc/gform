@@ -388,6 +388,9 @@
           "$ref": "#/$defs/anonymousAuthConfig"
         },
         {
+          "$ref": "#/$defs/hmrcAnyAuthConfig"
+        },
+        {
           "$ref": "#/$defs/hmrcVerifiedAuthConfig"
         },
         {
@@ -400,20 +403,15 @@
       "additionalProperties": false,
       "properties": {
         "authModule": {
-          "enum": [
-            "hmrc"
-          ]
+          "type": "string",
+          "pattern": "^(hmrc)$"
         },
         "agentAccess": {
           "$ref": "#/$defs/agentAccess"
         },
         "enrolmentCheck": {
           "type": "string",
-          "enum": [
-            "never",
-            "always",
-            "forNonAgents"
-          ]
+          "pattern": "^(never|always|forNonAgents)$"
         },
         "serviceId": {
           "type": "string"
@@ -434,59 +432,34 @@
       "required": [
         "authModule"
       ],
-      "oneOf": [
-        {
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "serviceId"
-                ]
-              },
-              {
-                "required": [
-                  "enrolmentSection"
-                ]
-              },
-              {
-                "required": [
-                  "enrolmentOutcomes"
-                ]
-              },
-              {
-                "required": [
-                  "enrolmentCheck"
-                ]
-              },
-              {
-                "required": [
-                  "regimeId"
-                ]
-              },
-              {
-                "required": [
-                  "legacyFcEnrolmentVerifier"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "required": [
-            "serviceId",
-            "enrolmentOutcomes"
-          ]
-        }
-      ]
+      "dependencies": {
+        "serviceId": [
+          "enrolmentOutcomes"
+        ],
+        "regimeId": [
+          "serviceId"
+        ],
+        "enrolmentSection": [
+          "serviceId"
+        ],
+        "enrolmentOutcomes": [
+          "serviceId"
+        ],
+        "enrolmentCheck": [
+          "serviceId"
+        ],
+        "legacyFcEnrolmentVerifier": [
+          "serviceId"
+        ]
+      }
     },
     "emailAuthConfig": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "authModule": {
-          "enum": [
-            "email"
-          ]
+          "type": "string",
+          "pattern": "^(email)$"
         },
         "emailCodeTemplate": {
           "oneOf": [
@@ -512,10 +485,7 @@
         },
         "emailService": {
           "type": "string",
-          "enum": [
-            "dc",
-            "notify"
-          ]
+          "pattern": "^(dc|notify)$"
         },
         "emailUseInfo": {
           "$ref": "#/$defs/stringOrEnCyObject"
@@ -538,9 +508,20 @@
       "properties": {
         "authModule": {
           "enum": [
-            "anonymous",
-            "awsAlbAuth",
-            "ofsted",
+            "anonymous"
+          ]
+        }
+      },
+      "required": [
+        "authModule"
+      ]
+    },
+    "hmrcAnyAuthConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "authModule": {
+          "enum": [
             "hmrcAny"
           ]
         }
@@ -566,10 +547,7 @@
         },
         "minimumCL": {
           "type": "string",
-          "enum": [
-            "200",
-            "250"
-          ]
+          "pattern": "^(200|250)$"
         },
         "allowOrganisations": {
           "type": "boolean"
@@ -596,19 +574,17 @@
             "composite"
           ]
         },
-        "configs": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "oneOf": [
-              {
-                "$ref": "#/$defs/hmrcAuthConfig"
-              },
-              {
-                "$ref": "#/$defs/emailAuthConfig"
-              }
-            ]
-          }
+        "configs" : {
+          "type" : "array",
+          "minItems" : 1,
+          "maxItems" : 2,
+          "items" : [ {
+            "$ref" : "#/$defs/hmrcAuthConfig"
+            },
+            {
+              "$ref" : "#/$defs/emailAuthConfig"
+            }
+          ]
         }
       },
       "required": [
@@ -618,12 +594,7 @@
     },
     "agentAccess": {
       "type": "string",
-      "enum": [
-        "",
-        "requireMTDAgentEnrolment",
-        "denyAnyAgentAffinityUser",
-        "allowAnyAgentAffinityUser"
-      ]
+      "pattern": "^(requireMTDAgentEnrolment|denyAnyAgentAffinityUser|allowAnyAgentAffinityUser)$"
     },
     "enrolmentOutcomes": {
       "type": "object",

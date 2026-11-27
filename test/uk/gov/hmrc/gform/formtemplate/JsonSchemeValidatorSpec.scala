@@ -225,8 +225,6 @@ class JsonSchemeValidatorSpec extends FunSuite {
       json"""{ "authModule": "hmrc", "serviceId": "service", "enrolmentOutcomes": $enrolmentOutcomes }""",
       json"""{ "authModule": "email", "emailCodeTemplate": "template" }""",
       json"""{ "authModule": "anonymous" }""",
-      json"""{ "authModule": "awsAlbAuth" }""",
-      json"""{ "authModule": "ofsted" }""",
       json"""{ "authModule": "hmrcAny" }""",
       json"""{
         "authModule": "hmrcVerified",
@@ -254,43 +252,47 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val authConfigErrors = List(
       AuthConfigError(
         json"""{}""",
-        "Error at <#/authConfig>: authConfig requires property [authModule] to be present. Accepted authModule values are [hmrc, email, anonymous, hmrcAny, hmrcVerified, composite]."
+        "Error at <#/authConfig>: authConfig requires property(s) [authModule] to be present."
       ),
       AuthConfigError(
         json"""{ "authModule": "unknown" }""",
-        "Error at <#/authConfig>: authModule: 'unknown' is Invalid. Accepted authModule values are [hmrc, email, anonymous, hmrcAny, hmrcVerified, composite]."
+        "Error at <#/authConfig/authModule>: Property authModule: [unknown] is Invalid. Accepted value(s) [hmrcAny, hmrc, hmrcVerified, composite, email, anonymous]."
       ),
       AuthConfigError(
         json"""{ "authModule": "hmrc", "minimumCL": "200", "allowOrganisations": true, "allowSAIndividuals": true }""",
-        "Error at <#/authConfig>: authModule: 'hmrc' does not accept [minimumCL, allowOrganisations, allowSAIndividuals]. Optional properties: [agentAccess, enrolmentCheck, serviceId, regimeId, legacyFcEnrolmentVerifier, enrolmentOutcomes, enrolmentSection]. When serviceId is provided, enrolmentOutcomes is also required."
+        "#/authConfig: 3 schema violations found,Error at <#/authConfig>: authModule: 'hmrc' has invalid key(s) [minimumCL, allowOrganisations, allowSAIndividuals]."
       ),
       AuthConfigError(
         json"""{ "authModule": "hmrc", "serviceId": "service" }""",
-        "Error at <#/authConfig>: authModule: 'hmrc' is missing all required properties. Required properties: [enrolmentOutcomes]. Optional properties: [agentAccess, enrolmentCheck, serviceId, regimeId, legacyFcEnrolmentVerifier, enrolmentOutcomes, enrolmentSection]. When serviceId is provided, enrolmentOutcomes is also required."
+        "#/authConfig: property [enrolmentOutcomes] is required"
+      ),
+      AuthConfigError(
+        json"""{ "authModule": "hmrc", "regimeId": "service" }""",
+        "#/authConfig: property [serviceId] is required"
       ),
       AuthConfigError(
         json"""{ "authModule": "hmrc", "regimeId": "regimeId", "agentAccess": "requireMTDAgentEnrolment", "legacyFcEnrolmentVerifier": "NonUKCountryCode", "enrolmentCheck": "always" }""",
-        "Error at <#/authConfig>: authModule: 'hmrc' is missing all required properties. Properties [enrolmentCheck, regimeId, legacyFcEnrolmentVerifier] requires [serviceId]. Optional properties: [agentAccess, enrolmentCheck, serviceId, regimeId, legacyFcEnrolmentVerifier, enrolmentOutcomes, enrolmentSection]. When serviceId is provided, enrolmentOutcomes is also required."
+        "#/authConfig: 3 schema violations found,#/authConfig: property [serviceId] is required"
       ),
       AuthConfigError(
         json"""{ "authModule": "email" }""",
-        "Error at <#/authConfig>: authModule: 'email' is missing all required properties. Required properties: [emailCodeTemplate]. Optional properties: [emailService, emailUseInfo, emailCodeHelp, emailConfirmation]."
+        "Error at <#/authConfig>: authModule: 'email' requires property(s) [emailCodeTemplate] to be present."
       ),
       AuthConfigError(
-        json"""{ "authModule": "email", "emailCodeTemplate": "template", "emailService": "invalid" }""",
-        "Error at <#/authConfig>: Property 'emailService' for authModule: 'email' expected one of [dc, notify]."
+        json"""{ "authModule": "email", "emailCodeTemplate": "template", "emailService": "wrong-email-service" }""",
+        "Error at <#/authConfig/emailService>: Property emailService: [wrong-email-service] is Invalid. Accepted value(s) [dc, notify]."
       ),
       AuthConfigError(
         json"""{ "authModule": "anonymous", "minimumCL": "200" }""",
-        "Error at <#/authConfig>: authModule: 'anonymous' does not accepts any other properties."
+        "Error at <#/authConfig>: authModule: 'anonymous' has invalid key(s) [minimumCL]."
       ),
       AuthConfigError(
         json"""{ "authModule": "hmrcAny", "minimumCL": "200" }""",
-        "Error at <#/authConfig>: authModule: 'hmrcAny' does not accepts any other properties."
+        "Error at <#/authConfig>: authModule: 'hmrcAny' has invalid key(s) [minimumCL]."
       ),
       AuthConfigError(
         json"""{ "authModule": "hmrcVerified" }""",
-        "Error at <#/authConfig>: authModule: 'hmrcVerified' is missing all required properties. Required properties: [ivFailure, agentAccess, minimumCL, allowOrganisations, allowSAIndividuals]."
+        "#/authConfig: 5 schema violations found,Error at <#/authConfig>: authModule: 'hmrcVerified' requires property(s) [ivFailure, agentAccess, minimumCL, allowOrganisations, allowSAIndividuals] to be present."
       ),
       AuthConfigError(
         json"""{
@@ -301,24 +303,24 @@ class JsonSchemeValidatorSpec extends FunSuite {
                 "allowOrganisations": true,
                 "allowSAIndividuals": false
                 }""",
-        "Error at <#/authConfig>: Property 'minimumCL' for authModule: 'hmrcVerified' expected one of [200, 250]."
+        "Error at <#/authConfig/minimumCL>: Property minimumCL: [160] is Invalid. Accepted value(s) [200, 250]."
       ),
       AuthConfigError(
         json"""{ "authModule": "composite", "minimumCL": "200" }""",
-        "Error at <#/authConfig>: authModule: 'composite' does not accept [minimumCL]. Required properties: [configs]."
+        "#/authConfig: 2 schema violations found,Error at <#/authConfig>: authModule: 'composite' requires property(s) [configs] to be present.,Error at <#/authConfig>: authModule: 'composite' has invalid key(s) [minimumCL]."
       ),
       AuthConfigError(
         json"""{
                 "authModule": "composite",
                 "configs": [{ "authModule": "email", "emailCodeTemplate": "emailCodeTemplate" }, { "authModule": "hmrc", "enrolmentCheck": "always" }]
                 }""",
-        "Error at <#/authConfig/configs/1>: authModule: 'hmrc' is missing all required properties. Properties [enrolmentCheck] requires [serviceId]. Optional properties: [agentAccess, enrolmentCheck, serviceId, regimeId, legacyFcEnrolmentVerifier, enrolmentOutcomes, enrolmentSection]. When serviceId is provided, enrolmentOutcomes is also required."
+        "#/authConfig/configs/1: property [serviceId] is required"
       )
     )
 
     authConfigErrors.foreach { authConfigError =>
       assertEquals(
-        authConfigValidationMessages(authConfigError.authConfig).mkString,
+        authConfigValidationMessages(authConfigError.authConfig).mkString(","),
         authConfigError.errorMessage
       )
     }
