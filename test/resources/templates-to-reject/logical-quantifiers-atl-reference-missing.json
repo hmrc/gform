@@ -1,0 +1,84 @@
+{
+  "_id": "atl-reference-missing-logical-quantifiers",
+  "version": 1,
+  "formName": "",
+  "description": "",
+  "authConfig": {
+    "authModule": "anonymous"
+  },
+  "sections": [
+    {
+      "type": "addToList",
+      "title": "Item $n",
+      "summaryName": "Item",
+      "shortName": "Item $n",
+      "description": "Item",
+      "summaryDescription": "Item",
+      "addAnotherQuestion": {
+        "id": "addAnotherItem",
+        "type": "choice",
+        "label": "Do you want to add another item?",
+        "format": "yesno"
+      },
+      "pages": [
+        {
+          "title": "Item",
+          "fields": [
+            {
+              "id": "item",
+              "type": "choice",
+              "choices": [
+                {
+                  "en": "Show",
+                  "value": "show"
+                },
+                {
+                  "en": "Hide",
+                  "value": "hide"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "includeIf": "${item contains 'show'}",
+      "type": "addToList",
+      "title": "Note $n",
+      "summaryName": "Note",
+      "summaryDescription": "Note",
+      "shortName": "Note $n",
+      "description": "$n - ${note}",
+      "addAnotherQuestion": {
+        "id": "addAnotherNote",
+        "type": "choice",
+        "label": "Do you want to add another note?",
+        "format": "yesno"
+      },
+      "pages": [
+        {
+          "title": "Note $n",
+          "fields": [
+            {
+              "id": "note",
+              "type": "text",
+              "format": "text"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "acknowledgementSection": {
+    "title": "Acknowledgement",
+    "fields": []
+  },
+  "destinations": [
+    {
+      "id": "transitionToSubmitted",
+      "type": "stateTransition",
+      "requiredState": "Submitted"
+    }
+  ]
+}

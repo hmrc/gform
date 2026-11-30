@@ -89,6 +89,8 @@ class BooleanExprValidator(
       .map(validateIdIdx)
 
   def apply(includeIf: BooleanExpr): List[ValidationResult] = includeIf match {
+    case Forall(booleanExpr)                          => apply(booleanExpr)
+    case Exists(booleanExpr)                          => apply(booleanExpr)
     case Equals(left, right)                          => validateExprs(left, right)
     case GreaterThan(left, right)                     => validateExprs(left, right)
     case GreaterThanOrEquals(left, right)             => validateExprs(left, right)

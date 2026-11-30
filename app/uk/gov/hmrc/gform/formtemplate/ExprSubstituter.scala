@@ -131,6 +131,8 @@ object ExprSubstituter extends Substituter[ExprSubstitutions, FormTemplate] {
   implicit val booleanExprSubstituter: Substituter[ExprSubstitutions, BooleanExpr] =
     new Substituter[ExprSubstitutions, BooleanExpr] {
       def substitute(substitutions: ExprSubstitutions, t: BooleanExpr): BooleanExpr = t match {
+        case Forall(booleanExpr)              => Forall(substitute(substitutions, booleanExpr))
+        case Exists(booleanExpr)              => Exists(substitute(substitutions, booleanExpr))
         case Equals(l, r)                     => Equals(l(substitutions), r(substitutions))
         case GreaterThan(l, r)                => GreaterThan(l(substitutions), r(substitutions))
         case GreaterThanOrEquals(l, r)        => GreaterThanOrEquals(l(substitutions), r(substitutions))

@@ -1,0 +1,68 @@
+{
+  "_id": "atl-self-reference-via-exists-logical-qualifiers",
+  "version": 1,
+  "formName": "",
+  "description": "",
+  "authConfig": {
+    "authModule": "anonymous"
+  },
+  "sections": [
+    {
+      "type": "addToList",
+      "title": "Item $n",
+      "summaryName": "Item",
+      "shortName": "Item $n",
+      "description": "Item",
+      "summaryDescription": "Item",
+      "addAnotherQuestion": {
+        "id": "addAnotherItem",
+        "type": "choice",
+        "label": "Do you want to add another item?",
+        "format": "yesno"
+      },
+      "pages": [
+        {
+          "title": "Item",
+          "fields": [
+            {
+              "id": "item",
+              "type": "choice",
+              "choices": [
+                {
+                  "en": "Show",
+                  "value": "show"
+                },
+                {
+                  "en": "Hide",
+                  "value": "hide"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Note $n",
+          "includeIf": "${exists(item contains 'show')}",
+          "fields": [
+            {
+              "id": "note",
+              "type": "text",
+              "format": "text"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "acknowledgementSection": {
+    "title": "Acknowledgement",
+    "fields": []
+  },
+  "destinations": [
+    {
+      "id": "transitionToSubmitted",
+      "type": "stateTransition",
+      "requiredState": "Submitted"
+    }
+  ]
+}

@@ -314,7 +314,9 @@ trait Rewriter {
       }
 
     def rewrite(booleanExpr: BooleanExpr): Either[UnexpectedState, BooleanExpr] = booleanExpr match {
-      case Not(booleanExpr) => rewrite(booleanExpr).map(Not(_))
+      case Forall(booleanExpr) => rewrite(booleanExpr).map(Forall(_))
+      case Exists(booleanExpr) => rewrite(booleanExpr).map(Exists(_))
+      case Not(booleanExpr)    => rewrite(booleanExpr).map(Not(_))
       case And(booleanExprL, booleanExprR) =>
         for {
           l <- rewrite(booleanExprL)

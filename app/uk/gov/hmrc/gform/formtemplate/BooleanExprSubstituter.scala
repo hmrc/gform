@@ -82,6 +82,8 @@ object BooleanExprSubstituter extends Substituter[BooleanExprSubstitutions, Form
   implicit val booleanExprSubstituterTopLevel: Substituter[BooleanExprSubstitutions, BooleanExpr] =
     new Substituter[BooleanExprSubstitutions, BooleanExpr] {
       def substitute(substitutions: BooleanExprSubstitutions, t: BooleanExpr): BooleanExpr = t match {
+        case Forall(booleanExpr)              => Forall(substitute(substitutions, booleanExpr))
+        case Exists(booleanExpr)              => Exists(substitute(substitutions, booleanExpr))
         case Equals(l, r)                     => Equals(l(substitutions), r(substitutions))
         case GreaterThan(l, r)                => GreaterThan(l(substitutions), r(substitutions))
         case GreaterThanOrEquals(l, r)        => GreaterThanOrEquals(l(substitutions), r(substitutions))

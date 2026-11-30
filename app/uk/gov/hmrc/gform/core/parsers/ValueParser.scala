@@ -630,9 +630,11 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
     FormCtx(FormComponentId(fcId))
   }
 
-  private lazy val p1: PackratParser[BooleanExpr] = (exprFormCtx ~ "<" ~ exprFormCtx ^^ { case expr1 ~ _ ~ expr2 =>
-    LessThan(expr1, expr2)
-  }
+  private lazy val p1: PackratParser[BooleanExpr] = ("forall(" ~> p4 <~ ")" ^^ (e => Forall(e))
+    | "exists(" ~> p4 <~ ")" ^^ (e => Exists(e))
+    | exprFormCtx ~ "<" ~ exprFormCtx ^^ { case expr1 ~ _ ~ expr2 =>
+      LessThan(expr1, expr2)
+    }
     | exprFormCtx ~ "<=" ~ exprFormCtx ^^ { case expr1 ~ _ ~ expr2 =>
       LessThanOrEquals(expr1, expr2)
     }
