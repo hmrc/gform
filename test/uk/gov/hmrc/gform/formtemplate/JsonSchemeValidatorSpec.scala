@@ -312,9 +312,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
       AuthConfigError(
         json"""{
                 "authModule": "composite",
-                "configs": [{ "authModule": "email", "emailCodeTemplate": "emailCodeTemplate" }, { "authModule": "hmrc", "enrolmentCheck": "always" }]
+                "configs": [ { "authModule": "hmrc", "enrolmentCheck": "always" },{ "authModule": "email", "emailCodeTemplate": "emailCodeTemplate" }]
                 }""",
-        "#/authConfig/configs/1: property [serviceId] is required"
+        "#/authConfig/configs/0: property [serviceId] is required"
       )
     )
 
@@ -2672,7 +2672,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/summarySection>: summarySection requires properties [title, header, footer] to be present"
+      "Error at <#/summarySection>: summarySection requires property(s) [title, header, footer] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -2693,7 +2693,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/summarySection>: summarySection requires properties [title, header, footer] to be present"
+      "Error at <#/summarySection>: summarySection requires property(s) [title, header, footer] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -2726,7 +2726,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/summarySection>: summarySection has invalid key(s) [type]"
+      "Error at <#/summarySection>: summarySection has invalid key(s) [type]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -2760,7 +2760,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/summarySection>: summarySection has invalid key(s) [format, type]"
+      "Error at <#/summarySection>: summarySection has invalid key(s) [format, type]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -2913,7 +2913,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/summarySection/displayWidth>: Property displayWidth expected value [m, l, xl]"
+      "Error at <#/summarySection/displayWidth>: Property displayWidth: [ml] is Invalid. Accepted value(s) [m, l, xl]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -2979,7 +2979,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/summarySection/keyDisplayWidth>: Property keyDisplayWidth expected value [s, m, l]"
+      "Error at <#/summarySection/keyDisplayWidth>: Property keyDisplayWidth: [w] is Invalid. Accepted value(s) [s, m, l]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3180,7 +3180,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/summarySection/fields/0>: fields has invalid key(s) [summarySection]"
+      "Error at <#/summarySection/fields/0>: fields has invalid key(s) [summarySection]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3200,7 +3200,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/sections/0/tasks/0/summarySection>: summarySection requires properties [title, header, footer] to be present"
+      "Error at <#/sections/0/tasks/0/summarySection>: summarySection requires property(s) [title, header, footer] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3221,7 +3221,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/sections/0/tasks/0/summarySection>: summarySection requires properties [title, header, footer] to be present"
+      "Error at <#/sections/0/tasks/0/summarySection>: summarySection requires property(s) [title, header, footer] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3254,7 +3254,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/sections/0/tasks/0/summarySection>: summarySection has invalid key(s) [type]"
+      "Error at <#/sections/0/tasks/0/summarySection>: summarySection has invalid key(s) [type]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3288,7 +3288,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/sections/0/tasks/0/summarySection>: summarySection has invalid key(s) [format, type]"
+      "Error at <#/sections/0/tasks/0/summarySection>: summarySection has invalid key(s) [format, type]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3441,7 +3441,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/sections/0/tasks/0/summarySection/displayWidth>: Property displayWidth expected value [m, l, xl]"
+      "Error at <#/sections/0/tasks/0/summarySection/displayWidth>: Property displayWidth: [ml] is Invalid. Accepted value(s) [m, l, xl]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3507,7 +3507,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/sections/0/tasks/0/summarySection/keyDisplayWidth>: Property keyDisplayWidth expected value [s, m, l]"
+      "Error at <#/sections/0/tasks/0/summarySection/keyDisplayWidth>: Property keyDisplayWidth: [q] is Invalid. Accepted value(s) [s, m, l]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3682,7 +3682,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/sections/0/tasks/0/summarySection/fields/0>: fields has invalid key(s) [summarySection]"
+      "Error at <#/sections/0/tasks/0/summarySection/fields/0>: fields has invalid key(s) [summarySection]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3742,7 +3742,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/referrerConfig>: referrerConfig requires properties [allowedReferrerUrls, exitMessage] to be present"
+      "Error at <#/referrerConfig>: referrerConfig requires property(s) [allowedReferrerUrls, exitMessage] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3773,7 +3773,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/referrerConfig>: referrerConfig requires properties [allowedReferrerUrls, exitMessage] to be present"
+      "Error at <#/referrerConfig>: referrerConfig requires property(s) [allowedReferrerUrls, exitMessage] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3809,7 +3809,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/referrerConfig>: referrerConfig has invalid key(s) [format]"
+      "Error at <#/referrerConfig>: referrerConfig has invalid key(s) [format]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -3969,7 +3969,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/declarationSection>: declarationSection requires properties [title, fields] to be present"
+      "Error at <#/declarationSection>: declarationSection requires property(s) [title, fields] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -4031,7 +4031,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/declarationSection>: declarationSection requires properties [title, fields] to be present"
+      "Error at <#/declarationSection>: declarationSection requires property(s) [title, fields] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -4264,7 +4264,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/declarationSection>: declarationSection has invalid key(s) [type]"
+      "Error at <#/declarationSection>: declarationSection has invalid key(s) [type]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -4325,7 +4325,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/sections/0/tasks/0/declarationSection>: declarationSection requires properties [title, fields] to be present"
+      "Error at <#/sections/0/tasks/0/declarationSection>: declarationSection requires property(s) [title, fields] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -4387,7 +4387,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/sections/0/tasks/0/declarationSection>: declarationSection requires properties [title, fields] to be present"
+      "Error at <#/sections/0/tasks/0/declarationSection>: declarationSection requires property(s) [title, fields] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -4622,7 +4622,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/sections/0/tasks/0/declarationSection>: declarationSection has invalid key(s) [type]"
+      "Error at <#/sections/0/tasks/0/declarationSection>: declarationSection has invalid key(s) [type]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -4696,7 +4696,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/acknowledgementSection>: acknowledgementSection requires properties [fields] to be present"
+      "Error at <#/acknowledgementSection>: acknowledgementSection requires property(s) [fields] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -4742,7 +4742,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/acknowledgementSection>: acknowledgementSection requires properties [fields] to be present"
+      "Error at <#/acknowledgementSection>: acknowledgementSection requires property(s) [fields] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -4790,7 +4790,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/acknowledgementSection>: acknowledgementSection has invalid key(s) [type]"
+      "Error at <#/acknowledgementSection>: acknowledgementSection has invalid key(s) [type]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -4968,7 +4968,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/acknowledgementSection/instructionPdf>: instructionPdf has invalid key(s) [value]"
+      "Error at <#/acknowledgementSection/instructionPdf>: instructionPdf has invalid key(s) [value]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -4998,7 +4998,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/acknowledgementSection/instructionPdf>: instructionPdf requires properties [header] to be present"
+      "Error at <#/acknowledgementSection/instructionPdf>: instructionPdf requires property(s) [header] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -5066,7 +5066,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/acknowledgementSection/pdf>: pdf has invalid key(s) [value]"
+      "Error at <#/acknowledgementSection/pdf>: pdf has invalid key(s) [value]."
     )
 
     runInvalidJsonTest(result, expectedResult)
@@ -5098,7 +5098,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val result = validateJson(jsonTemplate)
 
     val expectedResult = List(
-      "Error at <#/acknowledgementSection/pdf>: pdf requires properties [header] to be present"
+      "Error at <#/acknowledgementSection/pdf>: pdf requires property(s) [header] to be present."
     )
 
     runInvalidJsonTest(result, expectedResult)
