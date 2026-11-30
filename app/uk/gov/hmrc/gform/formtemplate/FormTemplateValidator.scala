@@ -1437,6 +1437,119 @@ object FormTemplateValidator {
       .merge
   }
 
+  private def collectDeep[T](value: Any)(pf: PartialFunction[Any, List[T]]): List[T] = value match {
+    case expr if pf.isDefinedAt(expr) => pf(expr)
+    case values: Iterable[_] =>
+      values.toList.flatMap { element =>
+        collectDeep(element)(pf)
+      }
+    case product: Product =>
+      product.productIterator.toList.flatMap { element =>
+        collectDeep(element)(pf)
+      }
+    case _ => Nil
+  }
+
+  private def findAllBooleanExprs(value: Any): List[BooleanExpr] =
+    collectDeep(value) { case be: BooleanExpr => List(be) }
+
+  private def formCtxsExcludingSum(be: BooleanExpr): List[FormCtx] =
+    collectDeep(be) {
+      case Sum(_)     => Nil // Do not report that exists/forall needs to be used on sum expression
+      case f: FormCtx => List(f)
+    }
+
+  def validateAtlQuantifierReferences(formTemplate: FormTemplate): ValidationResult = {
+
+    val atlPageIdByFcId: Map[FormComponentId, PageId] = formTemplate.formKind.allSections.flatMap {
+      case atl: Section.AddToList => atl.pages.toList.flatMap(_.allFormComponentIds).map(_ -> atl.pageId)
+      case _                      => List.empty[(FormComponentId, PageId)]
+    }.toMap
+
+    val booleanExprsPerAtl: List[(PageId, List[BooleanExpr])] = formTemplate.formKind.allSections.collect {
+      case atl: Section.AddToList => atl.pageId -> findAllBooleanExprs(atl)
+    }
+
+    def atlFieldsReferencedIn(be: BooleanExpr): List[(FormComponentId, PageId)] =
+      formCtxsExcludingSum(be).flatMap(formCtx =>
+        atlPageIdByFcId.get(formCtx.formComponentId).map(formCtx.formComponentId -> _)
+      )
+
+    def validateQuantifierNotSelfReferencing(
+      be: BooleanExpr,
+      pageId: PageId,
+      functionName: String
+    ): ValidationResult = {
+      val beAtlReferences: List[(FormComponentId, PageId)] = atlFieldsReferencedIn(be)
+
+      val insideAtlReference = beAtlReferences.find { case (_, atlId) =>
+        atlId == pageId
+      }
+
+      insideAtlReference match {
+        case Some((formComponentId, _)) =>
+          Invalid(
+            s"Boolean expression $be used in ATL '${pageId.id}' is referencing field '$formComponentId' from the same ATL - $functionName cannot reference field from the same ATL where it is used"
+          )
+        case None => Valid
+      }
+    }
+
+    def quantifierReferencesAtlField(be: BooleanExpr, functionName: String): ValidationResult = {
+      val beAtlReferences: List[(FormComponentId, PageId)] = atlFieldsReferencedIn(be)
+      if (beAtlReferences.isEmpty) {
+        val error = formCtxsExcludingSum(be).headOption.map(_.formComponentId) match {
+          case Some(formComponentId) =>
+            s"Boolean expression $be is referencing non-ATL field '$formComponentId' - $functionName can reference only ATL fields"
+          case None =>
+            s"Boolean expression $be is not referring any ATL field - you need to drop '$functionName' from your expression"
+        }
+        Invalid(error)
+      } else Valid
+    }
+
+    def quantifiersReferenceAtlFields(be: BooleanExpr): ValidationResult = be match {
+      case Forall(_) => quantifierReferencesAtlField(be, "forall")
+      case Exists(_) => quantifierReferencesAtlField(be, "exists")
+      case Or(l, r)  => List(quantifiersReferenceAtlFields(l), quantifiersReferenceAtlFields(r)).combineAll
+      case And(l, r) => List(quantifiersReferenceAtlFields(l), quantifiersReferenceAtlFields(r)).combineAll
+      case Not(e)    => quantifiersReferenceAtlFields(e)
+      case _         => Valid
+    }
+
+    def validateAtlBooleanExpr(be: BooleanExpr, pageId: PageId): ValidationResult = be match {
+      case Forall(_) => validateQuantifierNotSelfReferencing(be, pageId, "forall")
+      case Exists(_) => validateQuantifierNotSelfReferencing(be, pageId, "exists")
+      case Or(l, r)  => List(validateAtlBooleanExpr(l, pageId), validateAtlBooleanExpr(r, pageId)).combineAll
+      case And(l, r) => List(validateAtlBooleanExpr(l, pageId), validateAtlBooleanExpr(r, pageId)).combineAll
+      case Not(e)    => validateAtlBooleanExpr(e, pageId)
+      case _ =>
+        val beAtlReferences: List[(FormComponentId, PageId)] = atlFieldsReferencedIn(be)
+
+        val outsideAtlReference = beAtlReferences.find { case (_, atlId) =>
+          atlId != pageId
+        }
+
+        outsideAtlReference match {
+          case Some((formComponentId, atlId)) =>
+            Invalid(
+              s"Boolean expression $be used in ATL '${pageId.id}' is referencing field '$formComponentId' which belongs to ATL '${atlId.id}'. Wrap your boolean expression either in 'exists(...)' or 'forall(...)' depending on your intention"
+            )
+          case None => Valid
+        }
+    }
+
+    val insideAtlResults = booleanExprsPerAtl.flatMap { case (pageId, beExprs) =>
+      beExprs.map(be => validateAtlBooleanExpr(be, pageId))
+    }
+
+    val templateWideResults = findAllBooleanExprs(formTemplate).map { be =>
+      quantifiersReferenceAtlFields(be)
+    }
+
+    (insideAtlResults ++ templateWideResults).combineAll
+  }
+
   def validateTypeAheadChoices(sectionsList: List[Page]): ValidationResult = {
     def checkTypeAheadConstraints(choice: Choice): Boolean =
       choice.`type` match {

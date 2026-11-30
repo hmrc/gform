@@ -23,11 +23,13 @@ import play.api.libs.json._
 import scalax.collection.{ Graph, GraphEdge }
 import uk.gov.hmrc.gform.exceptions.UnexpectedState
 
-import scala.annotation.tailrec
 import scala.util.matching.Regex
 
 sealed trait BooleanExpr {
   def topLevelRefs: List[TopLevelRef] = this match {
+
+    case Forall(booleanExpr: BooleanExpr)                => booleanExpr.topLevelRefs
+    case Exists(booleanExpr: BooleanExpr)                => booleanExpr.topLevelRefs
     case Equals(left: Expr, right: Expr)                 => Nil
     case GreaterThan(left: Expr, right: Expr)            => Nil
     case GreaterThanOrEquals(left: Expr, right: Expr)    => Nil
@@ -51,6 +53,8 @@ sealed trait BooleanExpr {
     case t @ TopLevelRef(booleanExprId: BooleanExprId)   => t :: Nil
   }
 }
+final case class Forall(booleanExpr: BooleanExpr) extends BooleanExpr
+final case class Exists(booleanExpr: BooleanExpr) extends BooleanExpr
 final case class Equals(left: Expr, right: Expr) extends BooleanExpr
 final case class GreaterThan(left: Expr, right: Expr) extends BooleanExpr
 final case class GreaterThanOrEquals(left: Expr, right: Expr) extends BooleanExpr
@@ -97,6 +101,8 @@ object BooleanExpr {
     def withPath(xs: Expr*): List[ExprWithPath] = xs.toList.map(x => ExprWithPath(path, x))
 
     def loop(t: BooleanExpr): List[ExprWithPath] = t match {
+      case Forall(booleanExpr: BooleanExpr)                => loop(booleanExpr)
+      case Exists(booleanExpr: BooleanExpr)                => loop(booleanExpr)
       case Equals(left: Expr, right: Expr)                 => withPath(left, right)
       case GreaterThan(left: Expr, right: Expr)            => withPath(left, right)
       case GreaterThanOrEquals(left: Expr, right: Expr)    => withPath(left, right)
@@ -145,8 +151,9 @@ object BooleanExpr {
 
   private def toBooleanExprIds(xs: BooleanExpr*): List[BooleanExprId] = xs.toList.flatMap(x => resolveReferences(x))
 
-  @tailrec
   private def resolveReferences(t: BooleanExpr): List[BooleanExprId] = t match {
+    case Forall(booleanExpr)                        => resolveReferences(booleanExpr)
+    case Exists(booleanExpr)                        => resolveReferences(booleanExpr)
     case Not(e: BooleanExpr)                        => resolveReferences(e)
     case Or(left: BooleanExpr, right: BooleanExpr)  => toBooleanExprIds(left, right)
     case And(left: BooleanExpr, right: BooleanExpr) => toBooleanExprIds(left, right)

@@ -69,6 +69,7 @@ trait Verifier {
       _ <- fromOptA(FormTemplateValidator.validateForwardReference(sections).toEither)
       _ <- fromOptA(FormTemplateValidator.validateComponentTypes(componentTypes, formTemplate).toEither)
       _ <- fromOptA(FormTemplateValidator.validateDependencyGraph(formTemplate).toEither)
+      _ <- fromOptA(FormTemplateValidator.validateAtlQuantifierReferences(formTemplate).toEither)
       _ <- fromOptA(FormTemplateValidator.validateEnrolmentSection(formTemplate).toEither)
       _ <- fromOptA(FormTemplateValidator.validateRegimeId(formTemplate).toEither)
       _ <- fromOptA(FormTemplateValidator.validateEmailParameter(formTemplate).toEither)

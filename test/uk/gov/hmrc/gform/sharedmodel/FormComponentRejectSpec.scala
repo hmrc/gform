@@ -85,7 +85,12 @@ class FormComponentRejectSpec extends Spec with TableDrivenPropertyChecks {
       ("declaration-section-without-summary-section-in-task-list",  "A destinationSection requires a summarySection in a task list."),
       ("confirmation-disallow-top-level-expression", "Invalid confirmation: 'confirmationQuestion'. Cannot confirm top level expression as a field. Please remove 'companyNameEntered' from 'fieldsConfirmed' and put it in 'expressionsConfirmed' instead."),
       ("repeats-while-error-missing",                "AddToList 'addOther' repeatsWhile condition needs to be accompanied by 'repeatsWhileError' error message. This error message will be displayed on Summary page in case user tries to bypass repeatsWhile condition."),
-      ("repeats-while-error-standalone",             "AddToList 'addOther' repeatsWhileError can't be used without 'repeatsWhile' condition.")
+      ("repeats-while-error-standalone",             "AddToList 'addOther' repeatsWhileError can't be used without 'repeatsWhile' condition."),
+      ("logical-quantifiers-atl-reference-missing",  "Boolean expression Contains(FormCtx(item),Constant(show)) used in ATL 'addAnotherNote' is referencing field 'item' which belongs to ATL 'addAnotherItem'. Wrap your boolean expression either in 'exists(...)' or 'forall(...)' depending on your intention"),
+      ("logical-quantifiers-atl-self-reference-via-exists",  "Boolean expression Exists(Contains(FormCtx(item),Constant(show))) used in ATL 'addAnotherItem' is referencing field 'item' from the same ATL - exists cannot reference field from the same ATL where it is used"),
+      ("logical-quantifiers-atl-self-reference-via-forall",  "Boolean expression Forall(Contains(FormCtx(item),Constant(show))) used in ATL 'addAnotherItem' is referencing field 'item' from the same ATL - forall cannot reference field from the same ATL where it is used"),
+      ("logical-quantifiers-non-atl-reference",      "Boolean expression Exists(Equals(FormCtx(name),Constant())) is referencing non-ATL field 'name' - exists can reference only ATL fields"),
+      ("logical-quantifiers-missing-atl-reference",  "Boolean expression Exists(IsTrue) is not referring any ATL field - you need to drop 'exists' from your expression"),
       // format: on
     )
     val appConfig = AppConfig.loadOrThrow(ConfigFactory.load())

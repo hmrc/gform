@@ -1,0 +1,38 @@
+{
+  "_id": "logical-quantifiers-non-atl-reference",
+  "version": 1,
+  "formName": "",
+  "description": "",
+  "authConfig": {
+    "authModule": "anonymous"
+  },
+  "emailParameters": [
+    {
+      "value": "${if exists(name = '') then 'Foo' else 'Bar'}",
+      "emailTemplateVariable": "customerName"
+    }
+  ],
+  "sections": [
+    {
+      "title": "Name",
+      "fields": [
+        {
+          "id": "name",
+          "type": "text",
+          "format": "text"
+        }
+      ]
+    }
+  ],
+  "acknowledgementSection": {
+    "title": "Acknowledgement",
+    "fields": []
+  },
+  "destinations": [
+    {
+      "id": "transitionToSubmitted",
+      "type": "stateTransition",
+      "requiredState": "Submitted"
+    }
+  ]
+}
