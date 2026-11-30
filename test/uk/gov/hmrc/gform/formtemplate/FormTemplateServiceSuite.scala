@@ -33,7 +33,6 @@ import uk.gov.hmrc.gform.sharedmodel.ExampleData
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ FormTemplate, FormTemplateId, FormTemplateRaw, FormTemplateRawId }
 
 import scala.concurrent.{ ExecutionContext, Future }
-import scala.util.{ Failure, Success }
 
 class FormTemplateServiceSuite extends FunSuite with ExampleData {
 
@@ -130,12 +129,9 @@ class FormTemplateServiceSuite extends FunSuite with ExampleData {
 
     val resultF = service.createE2e(formTemplateId).value
 
-    resultF.transform {
-      case Failure(ex: IllegalArgumentException) =>
-        Success(assert(ex.getMessage.contains("is already an e2e form template")))
-      case Failure(other)     => Failure(new AssertionError(s"Expected an IllegalArgumentException but got $other"))
-      case Success(Left(ex))  => Failure(new AssertionError(s"Expected an exception to be thrown but got Left($ex)"))
-      case Success(Right(())) => Failure(new AssertionError("Expected an exception to be thrown"))
+    resultF.failed.map { ex =>
+      assert(clue(ex).isInstanceOf[IllegalArgumentException])
+      assert(ex.getMessage.contains("is already an e2e form template"))
     }
   }
 
@@ -157,12 +153,7 @@ class FormTemplateServiceSuite extends FunSuite with ExampleData {
 
     val resultF = service.createE2e(formTemplateId).value
 
-    resultF.transform {
-      case Failure(ex: NoSuchElementException) => Success(assert(ex.isInstanceOf[NoSuchElementException]))
-      case Failure(other)                      => Failure(new AssertionError(s"Expected a NoSuchElementException but got $other"))
-      case Success(Left(ex))                   => Failure(new AssertionError(s"Expected an exception to be thrown but got Left($ex)"))
-      case Success(Right(()))                  => Failure(new AssertionError("Expected an exception to be thrown"))
-    }
+    resultF.failed.map(ex => assert(clue(ex).isInstanceOf[NoSuchElementException]))
   }
 
   test("FormTemplateService.createE2e should throw Exception when repository replace fails") {
@@ -266,10 +257,9 @@ class FormTemplateServiceSuite extends FunSuite with ExampleData {
 
     val resultF = service.get(formTemplateRawId)
 
-    resultF.transform {
-      case Failure(ex: RuntimeException) => Success(assert(ex.getMessage.contains("Expected JsObject type")))
-      case Failure(other)                => Failure(new AssertionError(s"Expected a RuntimeException but got $other"))
-      case Success(other)                => Failure(new AssertionError(s"Expected a failure but got $other"))
+    resultF.failed.map { ex =>
+      assert(clue(ex).isInstanceOf[RuntimeException])
+      assert(ex.getMessage.contains("Expected JsObject type"))
     }
   }
 
