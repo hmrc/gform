@@ -264,15 +264,15 @@ class JsonSchemeValidatorSpec extends FunSuite {
       ),
       AuthConfigError(
         json"""{ "authModule": "hmrc", "serviceId": "service" }""",
-        "#/authConfig: property [enrolmentOutcomes] is required"
+        "Error at <#/authConfig>: authModule: 'hmrc' has property(s) [serviceId] which require property [enrolmentOutcomes] to be present."
       ),
       AuthConfigError(
         json"""{ "authModule": "hmrc", "regimeId": "service" }""",
-        "#/authConfig: property [serviceId] is required"
+        "Error at <#/authConfig>: authModule: 'hmrc' has property(s) [regimeId] which require property [serviceId] to be present."
       ),
       AuthConfigError(
         json"""{ "authModule": "hmrc", "regimeId": "regimeId", "agentAccess": "requireMTDAgentEnrolment", "legacyFcEnrolmentVerifier": "NonUKCountryCode", "enrolmentCheck": "always" }""",
-        "#/authConfig: 3 schema violations found,#/authConfig: property [serviceId] is required"
+        "#/authConfig: 3 schema violations found,Error at <#/authConfig>: authModule: 'hmrc' has property(s) [enrolmentCheck, legacyFcEnrolmentVerifier, regimeId] which require property [serviceId] to be present."
       ),
       AuthConfigError(
         json"""{ "authModule": "email" }""",
@@ -281,6 +281,10 @@ class JsonSchemeValidatorSpec extends FunSuite {
       AuthConfigError(
         json"""{ "authModule": "email", "emailCodeTemplate": "template", "emailService": "wrong-email-service" }""",
         "Error at <#/authConfig/emailService>: Property emailService: [wrong-email-service] is Invalid. Accepted value(s) [dc, notify]."
+      ),
+      AuthConfigError(
+        json"""{ "authModule": "email", "emailCodeTemplate": { "wrong-key": "wrong value", "en": "english", "cy": "welsh" }}""",
+        "Error at <#/authConfig/emailCodeTemplate>: emailCodeTemplate has invalid key(s) [wrong-key]."
       ),
       AuthConfigError(
         json"""{ "authModule": "anonymous", "minimumCL": "200" }""",
@@ -314,7 +318,14 @@ class JsonSchemeValidatorSpec extends FunSuite {
                 "authModule": "composite",
                 "configs": [ { "authModule": "hmrc", "enrolmentCheck": "always" },{ "authModule": "email", "emailCodeTemplate": "emailCodeTemplate" }]
                 }""",
-        "#/authConfig/configs/0: property [serviceId] is required"
+        "Error at <#/authConfig/configs/0>: authModule: 'hmrc' has property(s) [enrolmentCheck] which require property [serviceId] to be present."
+      ),
+      AuthConfigError(
+        json"""{
+                "authModule": "composite",
+                "configs": [ { "authModule": "email", "emailCodeTemplate": { "wrong-key": "wrong value", "en": "english", "cy": "welsh" } },{ "authModule": "hmrc" }]
+                }""",
+        "Error at <#/authConfig/configs/0/emailCodeTemplate>: emailCodeTemplate has invalid key(s) [wrong-key]."
       )
     )
 

@@ -67,6 +67,8 @@ object JsonSchemaErrorParser {
           parsePatternError(schema, json, error)
         } else if (error.keyword === "additionalProperties") {
           parseAdditionalPropertiesError(errors, json, error)
+        } else if (error.keyword === "dependencies") {
+          parseDependenciesError(schema, json, error)
         } else {
           error.getMessage
         }
@@ -108,6 +110,44 @@ object JsonSchemaErrorParser {
               s"${propertyName(property)} requires property(s) [${requiredProperties(property, requirements).mkString(", ")}] to be present."
             constructCustomErrorMessage(errorLocation, errorMessage)
         }
+    }
+  }
+
+  private val missingDependencyPattern: Regex = """.*property \[(.*?)] is required.*""".r
+
+  private def parseDependenciesError(schema: Json, json: Json, error: ValidationError): String = {
+    val schemaLocation = error.schemaLocation.getOrElse("")
+
+    val maybeDependencies: Option[Map[String, List[String]]] =
+      goDownSchema(schema, schemaLocation.split("/").tail.toList ++ List("dependencies")).toOption
+        .flatMap(_.as[Map[String, List[String]]].toOption)
+
+    val maybeObject: Option[Json] =
+      error.location.split("/").tail.toList.foldLeft(Option(json)) { (current, section) =>
+        current.flatMap(c =>
+          c.hcursor.downField(section).focus.orElse(section.toIntOption.flatMap(i => c.asArray.flatMap(_.lift(i))))
+        )
+      }
+
+    (error.getMessage, maybeDependencies, maybeObject.flatMap(_.asObject)) match {
+      case (missingDependencyPattern(missing), Some(dependencies), Some(jsonObject)) =>
+        val dependents = dependencies
+          .collect {
+            case (property, required) if required.contains(missing) && jsonObject.contains(property) => property
+          }
+          .toList
+          .sorted
+
+        if (dependents.isEmpty) error.getMessage
+        else {
+          val errorLocation = tryConvertErrorLocationToId(json, error.location, propertyNameInLocation = false)
+          val owner = propertyName(schemaLocation.split("/").last)
+          constructCustomErrorMessage(
+            errorLocation,
+            s"$owner has property(s) [${dependents.mkString(", ")}] which require property [$missing] to be present."
+          )
+        }
+      case _ => error.getMessage
     }
   }
 

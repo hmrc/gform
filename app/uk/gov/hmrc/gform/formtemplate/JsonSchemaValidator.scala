@@ -25,6 +25,7 @@ import uk.gov.hmrc.gform.exceptions.SchemaValidationException
 object JsonSchemaValidator {
 
   val parser = JawnParser(allowDuplicateKeys = false)
+  private val compositeConfigModules = Set("hmrc", "email")
 
   private val authConfigSchemas = Map(
     "hmrc"         -> "hmrcAuthConfig",
@@ -90,11 +91,73 @@ object JsonSchemaValidator {
     schema.mapObject { root =>
       root("$defs").flatMap(_.asObject) match {
         case Some(definitions) =>
-          root.add("$defs", Json.fromJsonObject(definitions.add("authConfig", selectedAuthConfig)))
+          val withAuthConfig = definitions.add("authConfig", selectedAuthConfig)
+          root.add("$defs", Json.fromJsonObject(narrowNestedAuthSchemas(withAuthConfig, json)))
         case None => root
       }
     }
   }
+
+  private def narrowNestedAuthSchemas(definitions: JsonObject, json: Json): JsonObject = {
+    val authConfig = json.hcursor.downField("authConfig")
+    val isComposite = authConfig.get[String]("authModule").toOption.contains("composite")
+    val configs: List[Json] =
+      if (isComposite) authConfig.downField("configs").focus.flatMap(_.asArray).toList.flatten else Nil
+
+    val compositeItems: Option[Json] =
+      Option.when(configs.nonEmpty) {
+        val fallback = Json.obj(
+          "type"     -> Json.fromString("object"),
+          "required" -> Json.arr(Json.fromString("authModule")),
+          "properties" -> Json.obj(
+            "authModule" -> Json.obj(
+              "enum" -> Json.fromValues(compositeConfigModules.toList.sorted.map(Json.fromString))
+            )
+          )
+        )
+        Json.fromValues(configs.map { config =>
+          config.hcursor
+            .get[String]("authModule")
+            .toOption
+            .filter(compositeConfigModules)
+            .flatMap(authConfigSchemas.get)
+            .fold(fallback)(definition => Json.obj("$ref" -> Json.fromString(s"#/$$defs/$definition")))
+        })
+      }
+
+    val emailTemplateTypes: List[String] =
+      (authConfig.focus.toList ++ configs)
+        .filter(_.hcursor.get[String]("authModule").toOption.contains("email"))
+        .flatMap(_.hcursor.downField("emailCodeTemplate").focus)
+        .map(template => if (template.isObject) "object" else if (template.isString) "string" else "")
+        .distinct
+
+    val withCompositeItems = compositeItems.fold(definitions) { items =>
+      modifyAt(definitions, List("compositeAuthConfig", "properties", "configs", "items"))(_ => items)
+    }
+
+    emailTemplateTypes match {
+      case templateType :: Nil if templateType.nonEmpty =>
+        modifyAt(withCompositeItems, List("emailAuthConfig", "properties", "emailCodeTemplate")) { template =>
+          template.hcursor
+            .downField("oneOf")
+            .focus
+            .flatMap(_.asArray)
+            .flatMap(_.find(_.hcursor.get[String]("type").toOption.contains(templateType)))
+            .getOrElse(template)
+        }
+      case _ => withCompositeItems
+    }
+  }
+
+  // Replaces the value found at the given path, leaving the object untouched when the path does not exist
+  private def modifyAt(obj: JsonObject, path: List[String])(f: Json => Json): JsonObject =
+    path match {
+      case Nil        => obj
+      case key :: Nil => obj(key).fold(obj)(value => obj.add(key, f(value)))
+      case key :: rest =>
+        obj(key).flatMap(_.asObject).fold(obj)(nested => obj.add(key, Json.fromJsonObject(modifyAt(nested, rest)(f))))
+    }
 
   private def removeUnderscoreKeysAndCommentsPreservingTopId(json: Json): Json =
     json.arrayOrObject(
