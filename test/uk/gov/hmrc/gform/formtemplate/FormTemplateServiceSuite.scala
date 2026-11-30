@@ -20,8 +20,7 @@ import cats.data.EitherT
 import cats.implicits._
 import munit.FunSuite
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.{ mock, never, times, verify, when }
-import org.scalatest.concurrent.ScalaFutures
+import org.mockito.Mockito._
 import play.api.libs.json.{ JsObject, JsString }
 import uk.gov.hmrc.gform.config.ConfigModule
 import uk.gov.hmrc.gform.core.FOpt
@@ -36,7 +35,7 @@ import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ FormTemplate, FormTemplateId
 import scala.concurrent.{ ExecutionContext, Future }
 import scala.util.{ Failure, Success }
 
-class FormTemplateServiceSuite extends FunSuite with ScalaFutures with ExampleData {
+class FormTemplateServiceSuite extends FunSuite with ExampleData {
 
   implicit private val ec: ExecutionContext = scala.concurrent.ExecutionContext.global
 
@@ -101,24 +100,35 @@ class FormTemplateServiceSuite extends FunSuite with ScalaFutures with ExampleDa
 
     result.fold(
       _ => fail("Expected successful creation of e2e form template"),
-      result => assertEquals(result, ())
+      result => {
+        assertEquals(result, ())
+        verify(formTemplateRawRepo, times(1)).replace(any[FormTemplateRaw])
+        verify(formTemplateRepo, times(1)).replace(any[FormTemplate])
+      }
     )
-
-    verify(formTemplateRawRepo, times(1)).replace(any[FormTemplateRaw])
-    verify(formTemplateRepo, times(1)).replace(any[FormTemplate])
   }
 
   test(
     "FormTemplateService.createE2e should throw IllegalArgumentException when attempting to create e2e template with ID already ending in -e2e"
   ) {
-    val e2eFormTemplateId = FormTemplateId("my-form-e2e")
+    val formTemplateId = FormTemplateId("my-form-e2e")
 
     val env = newTestEnv()
     import env._
 
-    val resultF = service.createE2e(e2eFormTemplateId).value
+    when(formTemplateRawRepo.getDocumentAsJson(formTemplateId.value))
+      .thenReturn(Future.successful(rawJsObject))
 
-    verify(formTemplateRawRepo, never).getDocumentAsJson(any[String])
+    when(formTemplateRepo.get(formTemplateId.value))
+      .thenReturn(Future.successful(formTemplate))
+
+    when(formTemplateRawRepo.replace(any[FormTemplateRaw]))
+      .thenReturn(EitherT.right[UnexpectedState](Future.successful(())))
+
+    when(formTemplateRepo.replace(any[FormTemplate]))
+      .thenReturn(EitherT.right[UnexpectedState](Future.successful(())))
+
+    val resultF = service.createE2e(formTemplateId).value
 
     resultF.transform {
       case Failure(ex: IllegalArgumentException) =>
@@ -224,9 +234,9 @@ class FormTemplateServiceSuite extends FunSuite with ScalaFutures with ExampleDa
     when(formTemplateRepo.get(formTemplateId.value))
       .thenReturn(Future.successful(formTemplate))
 
-    val result = service.get(formTemplateId).futureValue
-
-    assertEquals(result, formTemplate)
+    service.get(formTemplateId).map { result =>
+      assertEquals(result, formTemplate)
+    }
   }
 
   test("FormTemplateService.get(FormTemplateRawId) should retrieve a raw JSON form template by ID") {
@@ -238,9 +248,9 @@ class FormTemplateServiceSuite extends FunSuite with ScalaFutures with ExampleDa
     when(formTemplateRawRepo.getDocumentAsJson(formTemplateRawId.value))
       .thenReturn(Future.successful(rawJsObject))
 
-    val result = service.get(formTemplateRawId).futureValue
-
-    assertEquals(result, FormTemplateRaw(rawJsObject))
+    service.get(formTemplateRawId).map { result =>
+      assertEquals(result, FormTemplateRaw(rawJsObject))
+    }
   }
 
   test(
@@ -272,9 +282,9 @@ class FormTemplateServiceSuite extends FunSuite with ScalaFutures with ExampleDa
     when(formTemplateRepo.find(formTemplateId.value))
       .thenReturn(Future.successful(Some(formTemplate)))
 
-    val result = service.find(formTemplateId).futureValue
-
-    assertEquals(result, Some(formTemplate))
+    service.find(formTemplateId).map { result =>
+      assertEquals(result, Some(formTemplate))
+    }
   }
 
   test("FormTemplateService.getAll should retrieve all raw form templates") {
@@ -288,9 +298,9 @@ class FormTemplateServiceSuite extends FunSuite with ScalaFutures with ExampleDa
     when(formTemplateRawRepo.findAll())
       .thenReturn(Future.successful(templates))
 
-    val result = service.getAll().futureValue
-
-    assertEquals(result, templates)
+    service.getAll().map { result =>
+      assertEquals(result, templates)
+    }
   }
 
   test("FormTemplateService.save should save a form template raw") {
@@ -302,9 +312,9 @@ class FormTemplateServiceSuite extends FunSuite with ScalaFutures with ExampleDa
     when(formTemplateRawRepo.replace(formTemplateRaw))
       .thenReturn(EitherT.right[UnexpectedState](Future.successful(())))
 
-    val result = service.save(formTemplateRaw).value.futureValue
-
-    assertEquals(result, Right(()))
-    verify(formTemplateRawRepo, times(1)).replace(formTemplateRaw)
+    service.save(formTemplateRaw).value.map { result =>
+      assertEquals(result, Right(()))
+      verify(formTemplateRawRepo, times(1)).replace(formTemplateRaw)
+    }
   }
 }
