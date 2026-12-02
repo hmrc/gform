@@ -30,6 +30,24 @@ object JsonSchemaErrorParser {
 
   private val errorMessagePattern: Regex = """.*"errorMessage":"(.*?)".*""".r
 
+  private def propertyName(name: String): String =
+    name match {
+      case "hmrcAuthConfig"         => "authModule: 'hmrc'"
+      case "hmrcVerifiedAuthConfig" => "authModule: 'hmrcVerified'"
+      case "emailAuthConfig"        => "authModule: 'email'"
+      case "compositeAuthConfig"    => "authModule: 'composite'"
+      case "anonymousAuthConfig"    => "authModule: 'anonymous'"
+      case "hmrcAnyAuthConfig"      => "authModule: 'hmrcAny'"
+      case _                        => name
+    }
+
+  private def requiredProperties(property: String, requiredList: List[String]): List[String] =
+    property match {
+      case "emailAuthConfig" | "hmrcVerifiedAuthConfig" | "compositeAuthConfig" =>
+        requiredList.filterNot(_ == "authModule")
+      case _ => requiredList
+    }
+
   def parseErrorMessages(errors: NonEmptyList[ValidationError], schema: Json, json: Json): SchemaValidationException = {
     val parsedErrors: NonEmptyList[ValidationError] = errors.map { error =>
       val parsedErrorMessage: String =
@@ -49,6 +67,8 @@ object JsonSchemaErrorParser {
           parsePatternError(schema, json, error)
         } else if (error.keyword === "additionalProperties") {
           parseAdditionalPropertiesError(errors, json, error)
+        } else if (error.keyword === "dependencies") {
+          parseDependenciesError(schema, json, error)
         } else {
           error.getMessage
         }
@@ -86,9 +106,48 @@ object JsonSchemaErrorParser {
         requirementsJson.as[List[String]] match {
           case Left(_) => error.getMessage
           case Right(requirements) =>
-            val errorMessage = s"$property requires properties [${requirements.mkString(", ")}] to be present"
+            val errorMessage =
+              s"${propertyName(property)} requires property(s) [${requiredProperties(property, requirements).mkString(", ")}] to be present."
             constructCustomErrorMessage(errorLocation, errorMessage)
         }
+    }
+  }
+
+  private val missingDependencyPattern: Regex = """.*property \[(.*?)] is required.*""".r
+
+  private def parseDependenciesError(schema: Json, json: Json, error: ValidationError): String = {
+    val schemaLocation = error.schemaLocation.getOrElse("")
+
+    val maybeDependencies: Option[Map[String, List[String]]] =
+      goDownSchema(schema, schemaLocation.split("/").tail.toList ++ List("dependencies")).toOption
+        .flatMap(_.as[Map[String, List[String]]].toOption)
+
+    val maybeObject: Option[Json] =
+      error.location.split("/").tail.toList.foldLeft(Option(json)) { (current, section) =>
+        current.flatMap(c =>
+          c.hcursor.downField(section).focus.orElse(section.toIntOption.flatMap(i => c.asArray.flatMap(_.lift(i))))
+        )
+      }
+
+    (error.getMessage, maybeDependencies, maybeObject.flatMap(_.asObject)) match {
+      case (missingDependencyPattern(missing), Some(dependencies), Some(jsonObject)) =>
+        val dependents = dependencies
+          .collect {
+            case (property, required) if required.contains(missing) && jsonObject.contains(property) => property
+          }
+          .toList
+          .sorted
+
+        if (dependents.isEmpty) error.getMessage
+        else {
+          val errorLocation = tryConvertErrorLocationToId(json, error.location, propertyNameInLocation = false)
+          val owner = propertyName(schemaLocation.split("/").last)
+          constructCustomErrorMessage(
+            errorLocation,
+            s"$owner has property(s) [${dependents.mkString(", ")}] which require property [$missing] to be present."
+          )
+        }
+      case _ => error.getMessage
     }
   }
 
@@ -101,6 +160,7 @@ object JsonSchemaErrorParser {
         error.schemaLocation.getOrElse("").split("/").tail.toList ++ List("pattern")
       )
 
+    val value = "\\[.*]".r.findAllIn(error.getMessage).next()
     val property: String = error.schemaLocation
       .getOrElse("")
       .split("/")
@@ -119,7 +179,8 @@ object JsonSchemaErrorParser {
               requiredValues.substring(lengthOfTrim, requiredValues.length - lengthOfTrim).replace("|", ", ")
 
             val errorMessage: String =
-              s"Property $property expected value ${if (notMatchingPattern) "not " else ""}[$parsedRequiredValues]"
+              s"Property $property: ${if (value.nonEmpty) value else "value"} is Invalid. Accepted value(s) ${if (notMatchingPattern) "not "
+              else ""}[$parsedRequiredValues]."
 
             constructCustomErrorMessage(errorLocation, errorMessage)
         }
@@ -147,7 +208,7 @@ object JsonSchemaErrorParser {
       .map(property => property.substring(1, property.length - 1))
       .mkString(", ")
 
-    val errorMessage = s"$property has invalid key(s) [$allInvalidProperties]"
+    val errorMessage = s"${propertyName(property)} has invalid key(s) [$allInvalidProperties]."
     constructCustomErrorMessage(errorLocation, errorMessage)
   }
 
