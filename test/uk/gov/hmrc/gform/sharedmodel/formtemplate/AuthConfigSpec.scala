@@ -643,6 +643,83 @@ class AuthConfigSpec extends Spec with ScalaCheckDrivenPropertyChecks {
     )
   }
 
+  private def errorMessages(authConfig: String): List[String] =
+    toAuthConfig(authConfig) match {
+      case JsError(errors) => errors.flatMap(_._2).map(_.message).toList
+      case other           => fail(s"Expected error but got $other")
+    }
+
+  it should "reject keys of hmrcVerified used with hmrc auth" in {
+    errorMessages(
+      """{
+        |  "authModule": "hmrc",
+        |  "minimumCL": "200",
+        |  "allowOrganisations": true,
+        |  "allowSAIndividuals": true
+        |}""".stripMargin
+    ) shouldBe List(
+      "authModule 'hmrc' does not accept [allowOrganisations, allowSAIndividuals, minimumCL]. It accepts only [agentAccess, enrolmentCheck, enrolmentOutcomes, enrolmentSection, legacyFcEnrolmentVerifier, regimeId, serviceId]."
+    )
+  }
+
+  it should "reject any key for auth modules which accept none" in {
+    List("anonymous", "awsAlbAuth", "ofsted", "hmrcAny").foreach { module =>
+      errorMessages(s"""{
+                       |  "authModule": "$module",
+                       |  "minimumCL": "200"
+                       |}""".stripMargin) shouldBe List(
+        s"authModule '$module' does not accept [minimumCL]. It accepts no other keys."
+      )
+    }
+  }
+
+  it should "reject unknown keys for email, hmrcVerified and composite auth" in {
+    errorMessages("""{
+                    |  "authModule": "email",
+                    |  "emailCodeTemplate": "t",
+                    |  "serviceId": "Z"
+                    |}""".stripMargin).head should include(
+      "authModule 'email' does not accept [serviceId]"
+    )
+    errorMessages("""{
+                    |  "authModule": "composite",
+                    |  "configs": [],
+                    |  "serviceId": "Z"
+                    |}""".stripMargin).head should include(
+      "authModule 'composite' does not accept [serviceId]"
+    )
+    errorMessages("""{
+                    |  "authModule": "hmrcVerified",
+                    |  "serviceId": "Z"
+                    |}""".stripMargin).head should include(
+      "authModule 'hmrcVerified' does not accept [serviceId]"
+    )
+  }
+
+  it should "reject unknown keys inside composite configs" in {
+    errorMessages(
+      """{
+        |  "authModule": "composite",
+        |  "configs": [
+        |    {
+        |      "authModule": "hmrc",
+        |      "minimumCL": "200"
+        |    }
+        |  ]
+        |}""".stripMargin
+    ).mkString should include("authModule 'hmrc' does not accept [minimumCL]")
+  }
+
+  it should "reject hmrc keys which need serviceId when serviceId is missing" in {
+    errorMessages("""{
+                    |  "authModule": "hmrc",
+                    |  "enrolmentCheck": "always",
+                    |  "regimeId": "XY"
+                    |}""".stripMargin) shouldBe List(
+      "authModule 'hmrc' accepts [enrolmentCheck, regimeId] only together with 'serviceId'."
+    )
+  }
+
   "enrolmentActionMatch" should "return no action with input None" in {
     AuthConfig.enrolmentActionMatch(None) shouldBe NoAction
   }
