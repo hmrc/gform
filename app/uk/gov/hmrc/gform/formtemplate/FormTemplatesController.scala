@@ -19,19 +19,23 @@ package uk.gov.hmrc.gform.formtemplate
 import cats.implicits._
 import org.slf4j.LoggerFactory
 import play.api.libs.json.{ JsObject, Json }
-import play.api.mvc.{ Action, AnyContent, ControllerComponents, Results }
+import play.api.mvc._
 import uk.gov.hmrc.gform.auditing.loggingHelpers
 import uk.gov.hmrc.gform.controllers.BaseController
+import uk.gov.hmrc.gform.core.{ FOpt, fromFutureA }
 import uk.gov.hmrc.gform.formredirect.FormRedirectService
 import uk.gov.hmrc.gform.formtemplate.FormTemplatePIIRefsHelper.PIIDetailsResponse
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ FormTemplate, FormTemplateBehavior, FormTemplateContext, FormTemplateId, FormTemplateRaw, FormTemplateRawId }
+import uk.gov.hmrc.gform.handlebarstemplate.HandlebarsValidationHelpers
+import uk.gov.hmrc.gform.notificationbanner.NotificationService
+import uk.gov.hmrc.gform.sharedmodel.LatestFormTemplateNotFoundException
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.DataOutputFormat.HBS
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.Destination.{ AsyncHandlebarsHttpApi, DataStore, HandlebarsHttpApi, HmrcDms }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.{ Destination, Destinations }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate._
 import uk.gov.hmrc.gform.shutter.ShutterService
-import uk.gov.hmrc.gform.core.FOpt
 import uk.gov.hmrc.gform.translation.TextExtractor
 
 import scala.concurrent.{ ExecutionContext, Future }
-import uk.gov.hmrc.gform.notificationbanner.NotificationService
-import uk.gov.hmrc.gform.sharedmodel.LatestFormTemplateNotFoundException
 
 class FormTemplatesController(
   controllerComponents: ControllerComponents,
@@ -53,22 +57,65 @@ class FormTemplatesController(
     val templateString: String = request.body
     JsonSchemaValidator.checkSchema(templateString, schemaStream, JsonSchemaErrorParser.parseErrorMessages) match {
       case Left(error) => error.asBadRequest.pure[Future]
-      case Right(()) =>
-        val jsValue: JsObject =
-          Json
-            .parse(templateString)
-            .as[JsObject] // This parsing should succeed since schema validation detected no errors
-        val formTemplateRaw = FormTemplateRaw(jsValue)
-        doUpsert(formTemplateRaw)
+      case Right(())   => upsertAndCheckHandlebars(Json.parse(templateString).as[JsObject])
     }
   }
+
+  private def upsertAndCheckHandlebars(jsValue: JsObject): Future[Result] = {
+    val formTemplateRaw = FormTemplateRaw(jsValue)
+
+    val optF = for {
+      _         <- doUpsert(formTemplateRaw)
+      hbsIssues <- checkHandlebars(FormTemplateId(formTemplateRaw._id.value.toLowerCase))
+    } yield hbsIssues
+
+    resultFromHbsCheck(optF)
+  }
+
+  def validateHandlebars(formTemplateId: FormTemplateId): Action[AnyContent] = Action.async { _ =>
+    resultFromHbsCheck(checkHandlebars(formTemplateId))
+  }
+
+  private def resultFromHbsCheck(hbsCheck: FOpt[Option[String]]): Future[Result] =
+    hbsCheck.fold(_.asBadRequest, _.fold(Results.NoContent)(Results.Ok(_)))
+
+  private def checkHandlebars(formTemplateId: FormTemplateId): FOpt[Option[String]] =
+    fromFutureA(
+      for {
+        formTemplate <- formTemplateService.get(formTemplateId)
+        hbsDestinations = (formTemplate.destinations match {
+                            case Destinations.DestinationList(destinations, _, _) => destinations.toList
+                            case _                                                => List.empty[Destination]
+                          }).collect {
+                            // format: off
+                            case HmrcDms(id, _, _, _, _, _, _, _, Some(HBS), _, _, _, _, Some(p), _, _, _, _,_) => id -> p
+                            case DataStore(id, _, _, _, _, _, _, _, _, true, _, _, Some(p), _, _, _, _)         => id -> p
+                            case HandlebarsHttpApi(id, _, _, _, Some(p), _, _, _, _, _, _, _, _, _, _)          => id -> p
+                            case AsyncHandlebarsHttpApi(id, _, _, _, Some(p), _, _, _, _, _, _, _, _, _)        => id -> p
+                            // format: on
+                          }
+        maybeHbsIssues <- hbsDestinations.traverse { case (id, payload) =>
+                            HandlebarsValidationHelpers
+                              .validateHandlebarsTemplate(
+                                payload,
+                                formTemplate,
+                                conditionPayload = false
+                              )
+                              .map(_.map(issues => s"\nDestination ID '${id.id}'\n * $issues"))
+                          }
+        issues = maybeHbsIssues.flatten
+      } yield
+        if (issues.nonEmpty)
+          Some(s"Handlebars issues found for form template ${formTemplateId.value}:\n${issues.mkString("\n")}")
+        else None
+    )
 
   // No Schema validation
   def upsertFast() = Action.async(parse.json[FormTemplateRaw]) { implicit request =>
     val formTemplateRaw: FormTemplateRaw = request.body
     addFormTemplateIdToMdc(FormTemplateId(formTemplateRaw._id.value))
     logger.info(s"FormTemplatesController.upsert: ${loggingHelpers.cleanHeaders(request.headers)}")
-    doUpsert(formTemplateRaw)
+    doUpsert(formTemplateRaw).fold(_.asBadRequest, _ => Results.NoContent)
   }
 
   def validateHtml() = Action.async(parse.tolerantText) { implicit request =>
@@ -96,8 +143,8 @@ class FormTemplatesController(
     }
   }
 
-  private def doUpsert(formTemplateRaw: FormTemplateRaw) =
-    handler.handleRequest(formTemplateRaw, updateHistory = true).fold(_.asBadRequest, _ => Results.NoContent)
+  private def doUpsert(formTemplateRaw: FormTemplateRaw): FOpt[Unit] =
+    handler.handleRequest(formTemplateRaw, updateHistory = true)
 
   def getTitlesWithPII(formTemplateRawId: FormTemplateRawId, filters: Option[String], includeJson: Boolean) =
     Action.async { _ =>

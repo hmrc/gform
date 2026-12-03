@@ -16,7 +16,7 @@
 
 package uk.gov.hmrc.gform.handlebarstemplate
 
-import com.github.jknack.handlebars.{ Handlebars, TagType, Template }
+import com.github.jknack.handlebars.{ Handlebars, HandlebarsException, TagType, Template }
 import uk.gov.hmrc.gform.sharedmodel.form.FormId
 import uk.gov.hmrc.gform.sharedmodel.formtemplate._
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.{ HandlebarsTemplateProcessorModel, UploadableConditioning }
@@ -24,13 +24,34 @@ import uk.gov.hmrc.gform.sharedmodel.structuredform.StructuredFormValue
 import uk.gov.hmrc.gform.sharedmodel.{ PdfContent, SubmissionRef }
 import uk.gov.hmrc.gform.submission.handlebars.{ FocussedHandlebarsModelTree, HandlebarsModelTree, HandlebarsTemplateProcessorHelpers, RecursiveHandlebarsTemplateProcessor }
 
+import scala.concurrent.Future
 import scala.jdk.CollectionConverters._
 
 object HandlebarsValidationHelpers {
 
-  def validateHandlebarsPayload(payload: String, formTemplate: FormTemplate): Set[String] = {
+  def validateHandlebarsTemplate(
+    payload: String,
+    formTemplate: FormTemplate,
+    conditionPayload: Boolean
+  ): Future[Option[String]] =
+    try {
+      val missingFields: Set[String] = validateHandlebarsPayload(payload, formTemplate, conditionPayload)
+      if (missingFields.nonEmpty) {
+        Future.successful(
+          Some(s"Invalid Handlebars template; fields not found in form: ${missingFields.toList.sorted.mkString(", ")}")
+        )
+      } else
+        Future.successful(None)
+    } catch {
+      case he: HandlebarsException =>
+        Future.failed(new IllegalArgumentException(s"Invalid Handlebars template; error: ${he.getMessage}", he))
+      case e: Exception => Future.failed(e)
+    }
+
+  def validateHandlebarsPayload(payload: String, formTemplate: FormTemplate, conditionPayload: Boolean): Set[String] = {
     val handlebars: Handlebars = getHandlebarsInstance(formTemplate)
-    val conditionedPayload: String = UploadableConditioning.conditionAndValidate(Some(true), payload).getOrElse("")
+    val conditionedPayload: String =
+      if (conditionPayload) UploadableConditioning.conditionAndValidate(Some(true), payload).getOrElse("") else payload
     val compiledTemplate: Template = handlebars.compileInline(conditionedPayload)
 
     val allTokensAndVariables: List[String] =
