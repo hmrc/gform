@@ -219,146 +219,285 @@ object AuthConfig {
       case (Some(NeverVerb) | None, _) => EnrolmentAuth(serviceId, Never, enrolmentOutcomes)
     }
 
+  private val authModuleProperties = Map(
+    "hmrc" -> List(
+      "authModule",
+      "serviceId",
+      "agentAccess",
+      "enrolmentOutcomes",
+      "enrolmentCheck",
+      "enrolmentSection",
+      "regimeId",
+      "legacyFcEnrolmentVerifier"
+    ),
+    "hmrcVerified" -> List(
+      "authModule",
+      "ivFailure",
+      "agentAccess",
+      "minimumCL",
+      "allowOrganisations",
+      "allowSAIndividuals"
+    ),
+    "email" -> List(
+      "authModule",
+      "emailCodeTemplate",
+      "emailService",
+      "emailUseInfo",
+      "emailCodeHelp",
+      "emailConfirmation"
+    ),
+    "composite" -> List("authModule", "configs"),
+    "hmrcAny"   -> List("authModule"),
+    "anonymous" -> List("authModule")
+  )
+
+  private val otherProperties = Map(
+    "emailCodeTemplate" -> List(
+      "en",
+      "cy"
+    )
+  )
+
+  def getUnknownAuthConfigProperties(key: String, json: JsValue): List[String] = {
+    val jsonKeys = json.as[JsObject].keys.toList
+    jsonKeys.diff(authModuleProperties.getOrElse(key, List.empty))
+  }
+
+  def getUnknownProperties(key: String, json: JsValue): List[String] = {
+    val childKeys: List[String] = (json \ key)
+      .asOpt[JsObject]
+      .map(_.keys.toList)
+      .getOrElse(List.empty)
+    childKeys.diff(otherProperties.getOrElse(key, List.empty))
+  }
+
   implicit val format: OFormat[AuthConfig] = {
     val rawTemplateReads = Reads[AuthConfig] { json =>
-      for {
-        authModule                     <- (json \ "authModule").validate[AuthModule]
-        maybeRegimeId                  <- (json \ "regimeId").validateOpt[RegimeId]
-        maybeServiceId                 <- (json \ "serviceId").validateOpt[ServiceId]
-        maybeLegacyFcEnrolmentVerifier <- (json \ "legacyFcEnrolmentVerifier").validateOpt[LegacyFcEnrolmentVerifier]
-        maybeAgentAccess               <- (json \ "agentAccess").validateOpt[AgentAccess]
-        maybeEnrolmentSection          <- (json \ "enrolmentSection").validateOpt[EnrolmentSection]
-        maybeEnrolmentCheck            <- (json \ "enrolmentCheck").validateOpt[EnrolmentCheckVerb]
-        maybeIvFailure                 <- (json \ "ivFailure").validateOpt[LocalisedString]
-        maybeMinimumCL                 <- (json \ "minimumCL").validateOpt[String]
-        maybeEmailCodeTemplate         <- (json \ "emailCodeTemplate").validateOpt[LocalisedEmailTemplateId]
-        maybeEmailUseInfo              <- (json \ "emailUseInfo").validateOpt[LocalisedString]
-        maybeEmailCodeHelp             <- (json \ "emailCodeHelp").validateOpt[LocalisedString]
-        maybeEmailConfirmation         <- (json \ "emailConfirmation").validateOpt[LocalisedString]
-        maybeEmailService              <- (json \ "emailService").validateOpt[String]
-        maybeCompositeConfigs          <- (json \ "configs").validateOpt[NonEmptyList[AuthConfig]]
-        maybeEnrolmentOutcomes         <- (json \ "enrolmentOutcomes").validateOpt[EnrolmentOutcomes]
-        maybeAllowOrganisations        <- (json \ "allowOrganisations").validateOpt[Boolean]
-        maybeAllowSAIndividuals        <- (json \ "allowSAIndividuals").validateOpt[Boolean]
+      (json \ "authModule").asOpt[String] match {
+        case None =>
+          JsError("Error at <#/authConfig>: authConfig requires property(s) [authModule] to be present.")
+        case Some(module) if !authModuleProperties.contains(module) =>
+          JsError(s"Error at <#/authConfig>: authModule: has invalid value '$module'")
+        case Some("hmrc") =>
+          for {
+            maybeRegimeId         <- (json \ "regimeId").validateOpt[RegimeId]
+            maybeServiceId        <- (json \ "serviceId").validateOpt[ServiceId]
+            maybeEnrolmentSection <- (json \ "enrolmentSection").validateOpt[EnrolmentSection]
+            maybeAgentAccess      <- (json \ "agentAccess").validateOpt[AgentAccess]
+            maybeEnrolmentCheck   <- (json \ "enrolmentCheck").validateOpt[EnrolmentCheckVerb]
+            maybeLegacyFcEnrolmentVerifier <-
+              (json \ "legacyFcEnrolmentVerifier").validateOpt[LegacyFcEnrolmentVerifier]
+            maybeEnrolmentOutcomes <- (json \ "enrolmentOutcomes").validateOpt[EnrolmentOutcomes]
+            unknownProperties = getUnknownAuthConfigProperties("hmrc", json)
 
-        authConfig <- authModule match {
-                        case AuthModule.AnonymousAccess => JsSuccess(Anonymous)
-                        case AuthModule.AWSALBAccess    => JsSuccess(AWSALBAuth)
-                        case AuthModule.HmrcAny         => JsSuccess(HmrcAny)
-                        case AuthModule.HmrcVerified =>
-                          (
-                            maybeIvFailure,
-                            maybeAgentAccess,
-                            maybeMinimumCL,
-                            maybeAllowOrganisations,
-                            maybeAllowSAIndividuals
-                          ) match {
-                            case (
-                                  Some(ivFailure),
-                                  Some(maybeAgentAccess),
-                                  Some(maybeMinimumCL),
-                                  Some(allowOrganisations),
-                                  Some(allowSAIndividuals)
-                                ) =>
-                              JsSuccess(
-                                HmrcVerified(
-                                  ivFailure,
-                                  maybeAgentAccess,
-                                  maybeMinimumCL,
-                                  allowOrganisations,
-                                  allowSAIndividuals
-                                )
-                              )
-                            case (
-                                  otherIvFailure,
-                                  otherAgentAccess,
-                                  otherMinimumCL,
-                                  otherAllowOrganisations,
-                                  otherAllowSAIndividuals
-                                ) =>
-                              JsError(
-                                s"Missing ${otherIvFailure.map(_ => "").getOrElse("ivFailure ")}" +
-                                  s"${otherAgentAccess.map(_ => "").getOrElse("agentAccess ")}" +
-                                  s"${otherMinimumCL.map(_ => "").getOrElse("minimumCL ")}" +
-                                  s"${otherAllowOrganisations.map(_ => "").getOrElse("allowOrganisations ")}" +
-                                  s"${otherAllowSAIndividuals.map(_ => "").getOrElse("allowSAIndividuals ")}field"
-                              )
-                          }
-                        case AuthModule.Hmrc =>
-                          maybeServiceId match {
-                            case None =>
-                              maybeAgentAccess.fold(JsSuccess(HmrcSimpleModule: AuthConfig))(agentAccess =>
-                                JsSuccess(HmrcAgentModule(agentAccess))
-                              )
-                            case Some(serviceId) =>
-                              maybeEnrolmentOutcomes match {
-                                case Some(enrolmentOutcomes) =>
-                                  val enrolmentAuth =
-                                    toEnrolmentAuth(
-                                      serviceId,
-                                      maybeRegimeId,
-                                      maybeLegacyFcEnrolmentVerifier,
-                                      maybeEnrolmentCheck,
-                                      maybeEnrolmentSection,
-                                      enrolmentOutcomes
-                                    )
+            authConfig <-
+              (maybeServiceId, unknownProperties) match {
+                case (_, unknownProperties) if unknownProperties.nonEmpty =>
+                  JsError(
+                    s"Error at <#/authConfig>: authModule: 'hmrc' has invalid properties: [${unknownProperties.mkString(", ")}]."
+                  )
+                case (None, _) =>
+                  val enteredProp = Map(
+                    "RegimeId"                  -> maybeRegimeId,
+                    "LegacyFcEnrolmentVerifier" -> maybeLegacyFcEnrolmentVerifier,
+                    "EnrolmentCheck"            -> maybeEnrolmentCheck,
+                    "EnrolmentSection"          -> maybeEnrolmentSection,
+                    "EnrolmentOutcomes"         -> maybeEnrolmentOutcomes
+                  ).filter(_._2.isDefined).keys
+                  if (enteredProp.nonEmpty) {
+                    JsError(
+                      s"Error at <#/authConfig>: authModule: 'hmrc' has property(s) [${enteredProp.mkString(", ")}] which require property [serviceId] to be present."
+                    )
+                  } else
+                    maybeAgentAccess.fold(JsSuccess(HmrcSimpleModule: AuthConfig))(agentAccess =>
+                      JsSuccess(HmrcAgentModule(agentAccess))
+                    )
+                case (Some(serviceId), _) =>
+                  maybeEnrolmentOutcomes match {
+                    case Some(enrolmentOutcomes) =>
+                      val enrolmentAuth =
+                        toEnrolmentAuth(
+                          serviceId,
+                          maybeRegimeId,
+                          maybeLegacyFcEnrolmentVerifier,
+                          maybeEnrolmentCheck,
+                          maybeEnrolmentSection,
+                          enrolmentOutcomes
+                        )
 
-                                  JsSuccess(
-                                    maybeAgentAccess.fold(HmrcEnrolmentModule(enrolmentAuth): AuthConfig)(
-                                      HmrcAgentWithEnrolmentModule(_, enrolmentAuth)
-                                    )
-                                  )
-                                case None =>
-                                  JsError(
-                                    "Error: Missing required field 'enrolmentOutcomes'. When 'enrolmentSection' is defined it must contain field name 'enrolmentOutcomes'"
-                                  )
-                              }
-                          }
-                        case AuthModule.Email =>
-                          maybeEmailCodeTemplate match {
-                            case Some(localisedEmailTemplateId) =>
-                              maybeEmailService match {
-                                case Some("dc") | None =>
-                                  JsSuccess(
-                                    EmailAuthConfig(
-                                      localisedEmailTemplateId.toDigitalContact,
-                                      maybeEmailUseInfo,
-                                      maybeEmailCodeHelp,
-                                      maybeEmailConfirmation
-                                    )
-                                  )
-                                case Some("notify") =>
-                                  JsSuccess(
-                                    EmailAuthConfig(
-                                      localisedEmailTemplateId.toNotify,
-                                      maybeEmailUseInfo,
-                                      maybeEmailCodeHelp,
-                                      maybeEmailConfirmation
-                                    )
-                                  )
-                                case Some(other) => JsError(s"Invalid 'emailService' value for email auth $other")
-                              }
-                            case None => JsError("Missing 'emailCodeTemplate' field for email auth")
-                          }
-                        case AuthModule.Composite =>
-                          maybeCompositeConfigs match {
-                            case Some(configs) =>
-                              val notAllowedConfigs = configs.toList.collectFirst {
-                                case v @ (Anonymous | AWSALBAuth | HmrcAny | HmrcVerified(_, _, _, _, _) |
-                                    HmrcEnrolmentModule(_) | HmrcAgentModule(_) | HmrcAgentWithEnrolmentModule(_, _) |
-                                    OfstedUser | Composite(_)) =>
-                                  v
-                              }
-                              if (notAllowedConfigs.isEmpty)
-                                JsSuccess(Composite(configs))
-                              else
-                                JsError("Only hmrc and email auths are allowed inside composite auth")
+                      JsSuccess(
+                        maybeAgentAccess.fold(HmrcEnrolmentModule(enrolmentAuth): AuthConfig)(
+                          HmrcAgentWithEnrolmentModule(_, enrolmentAuth)
+                        )
+                      )
+                    case None =>
+                      JsError(
+                        "Error at <#/authConfig>: authModule: 'hmrc' has property(s) [serviceId] which require property [enrolmentOutcomes] to be present."
+                      )
+                  }
+              }
+          } yield authConfig
+        case Some("hmrcVerified") =>
+          for {
+            maybeAgentAccess        <- (json \ "agentAccess").validateOpt[AgentAccess]
+            maybeIvFailure          <- (json \ "ivFailure").validateOpt[LocalisedString]
+            maybeMinimumCL          <- (json \ "minimumCL").validateOpt[String]
+            maybeAllowOrganisations <- (json \ "allowOrganisations").validateOpt[Boolean]
+            maybeAllowSAIndividuals <- (json \ "allowSAIndividuals").validateOpt[Boolean]
+            unknownProperties = getUnknownAuthConfigProperties("hmrcVerified", json)
 
-                            case None => JsError("Missing 'configs' field for composite auth")
-                          }
-                        case AuthModule.OfstedModule => JsSuccess(OfstedUser)
-                      }
-      } yield authConfig
+            authConfig <-
+              (
+                unknownProperties,
+                maybeIvFailure,
+                maybeAgentAccess,
+                maybeMinimumCL,
+                maybeAllowOrganisations,
+                maybeAllowSAIndividuals
+              ) match {
+                case (unknownProperties, _, _, _, _, _) if unknownProperties.nonEmpty =>
+                  JsError(
+                    s"Error at <#/authConfig>: authModule: 'hmrcVerified' has invalid properties: [${unknownProperties.mkString(", ")}]."
+                  )
+                case (
+                      _,
+                      Some(ivFailure),
+                      Some(maybeAgentAccess),
+                      Some(maybeMinimumCL),
+                      Some(allowOrganisations),
+                      Some(allowSAIndividuals)
+                    ) =>
+                  JsSuccess(
+                    HmrcVerified(
+                      ivFailure,
+                      maybeAgentAccess,
+                      maybeMinimumCL,
+                      allowOrganisations,
+                      allowSAIndividuals
+                    )
+                  )
+                case (
+                      _,
+                      otherIvFailure,
+                      otherAgentAccess,
+                      otherMinimumCL,
+                      otherAllowOrganisations,
+                      otherAllowSAIndividuals
+                    ) =>
+                  val result = Map(
+                    "ivFailure"          -> otherIvFailure,
+                    "agentAccess"        -> otherAgentAccess,
+                    "minimumCL"          -> otherMinimumCL,
+                    "allowOrganisations" -> otherAllowOrganisations,
+                    "allowSAIndividuals" -> otherAllowSAIndividuals
+                  ).filterNot(_._2.isDefined).keys
+                  JsError(
+                    s"Error at <#/authConfig>: authModule: 'hmrcVerified' requires property(s) [${result.mkString(", ")}] to be present."
+                  )
+              }
+          } yield authConfig
+        case Some("email") =>
+          for {
+            maybeEmailCodeTemplate <- (json \ "emailCodeTemplate").validateOpt[LocalisedEmailTemplateId]
+            maybeEmailUseInfo      <- (json \ "emailUseInfo").validateOpt[LocalisedString]
+            maybeEmailCodeHelp     <- (json \ "emailCodeHelp").validateOpt[LocalisedString]
+            maybeEmailConfirmation <- (json \ "emailConfirmation").validateOpt[LocalisedString]
+            maybeEmailService      <- (json \ "emailService").validateOpt[String]
+            unknownProperties = getUnknownAuthConfigProperties("email", json)
+            unknownEmailCodeTemplateProperties = getUnknownProperties("emailCodeTemplate", json)
+
+            authConfig <-
+              (maybeEmailCodeTemplate, unknownProperties, unknownEmailCodeTemplateProperties) match {
+                case (_, unknownProperties, _) if unknownProperties.nonEmpty =>
+                  JsError(
+                    s"Error at <#/authConfig>: authModule: 'email' has invalid property(s) [${unknownProperties.mkString(", ")}]."
+                  )
+                case (_, _, unknownEmailCodeTemplateProperties) if unknownEmailCodeTemplateProperties.nonEmpty =>
+                  JsError(
+                    s"Error at <#/authConfig/emailCodeTemplate>: emailCodeTemplate has invalid key(s) [${unknownEmailCodeTemplateProperties
+                      .mkString(", ")}]."
+                  )
+                case (Some(localisedEmailTemplateId), _, _) =>
+                  maybeEmailService match {
+                    case Some("dc") | None =>
+                      JsSuccess(
+                        EmailAuthConfig(
+                          localisedEmailTemplateId.toDigitalContact,
+                          maybeEmailUseInfo,
+                          maybeEmailCodeHelp,
+                          maybeEmailConfirmation
+                        )
+                      )
+                    case Some("notify") =>
+                      JsSuccess(
+                        EmailAuthConfig(
+                          localisedEmailTemplateId.toNotify,
+                          maybeEmailUseInfo,
+                          maybeEmailCodeHelp,
+                          maybeEmailConfirmation
+                        )
+                      )
+                    case Some(other) =>
+                      JsError(
+                        s"Error at <#/authConfig/emailService>: Property emailService: [$other] is Invalid. Accepted value(s) [dc, notify]."
+                      )
+                  }
+                case (None, _, _) =>
+                  JsError(
+                    "Error at <#/authConfig>: authModule: 'email' requires property(s) [emailCodeTemplate] to be present."
+                  )
+              }
+          } yield authConfig
+        case Some("composite") =>
+          for {
+            maybeCompositeConfigs <- (json \ "configs").validateOpt[NonEmptyList[AuthConfig]]
+            unknownProperties = getUnknownAuthConfigProperties("composite", json)
+
+            authConfig <-
+              (maybeCompositeConfigs, unknownProperties) match {
+                case (_, unknownProperties) if unknownProperties.nonEmpty =>
+                  JsError(
+                    s"Error at <#/authConfig>: authModule: 'composite' has invalid properties(s) [${unknownProperties.mkString(", ")}]."
+                  )
+                case (Some(configs), _) =>
+                  val onlyAllowedConfigs = configs.toList.forall {
+                    case HmrcSimpleModule | EmailAuthConfig(_, _, _, _) => true
+                    case _                                              => false
+                  }
+                  if (onlyAllowedConfigs)
+                    JsSuccess(Composite(configs))
+                  else
+                    JsError("Error at <#/authConfig>: authModule: 'composite' only allows 'hmrc' and 'email' auths.")
+
+                case (None, _) =>
+                  JsError("Error at <#/authConfig>: authModule: 'composite' requires property [configs] to be present.")
+              }
+          } yield authConfig
+        case Some("anonymous") =>
+          getUnknownAuthConfigProperties("anonymous", json) match {
+            case unknownProperties if unknownProperties.nonEmpty =>
+              JsError(
+                s"Error at <#/authConfig>: authModule: 'anonymous' has invalid properties(s) [${unknownProperties.mkString(", ")}]."
+              )
+            case _ =>
+              JsSuccess(Anonymous)
+          }
+        case Some("hmrcAny") =>
+          getUnknownAuthConfigProperties("hmrcAny", json) match {
+            case unknownProperties if unknownProperties.nonEmpty =>
+              JsError(
+                s"Error at <#/authConfig>: authModule: 'hmrcAny' has invalid properties(s) [${unknownProperties.mkString(", ")}]."
+              )
+            case _ =>
+              JsSuccess(HmrcAny)
+          }
+        case _ =>
+          JsError(
+            s"Error at <#/authConfig/authModule>: Property authModule has invalid value. Accepted value(s) [${authModuleProperties.keys
+              .mkString(", ")}]."
+          )
+
+      }
     }
 
     OFormatWithTemplateReadFallback(rawTemplateReads)
