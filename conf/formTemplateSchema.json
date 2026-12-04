@@ -218,6 +218,9 @@
     "authConfig": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "authModule"
+      ],
       "properties": {
         "authModule": {
           "type": "string",
