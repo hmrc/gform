@@ -32,6 +32,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Json",
         "version": 1,
         "description": "",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": [
           {
             "title": "Page",
@@ -49,6 +52,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
       "formName": "Json",
       "version": 1,
       "description": "",
+      "authConfig": {
+        "authModule": "hmrc"
+      },
       "sections": [
         {
           "title": "Page 1",
@@ -72,6 +78,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
       "formName": "Json",
       "version": 1,
       "description": "",
+      "authConfig": {
+        "authModule": "hmrc"
+      },
       "sections": [
         {
           "title": "Page 1",
@@ -90,6 +99,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Json",
         "version": 1,
         "description": "",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": [],
         "summarySection": $properties
       }"""
@@ -101,6 +113,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Json",
         "version": 1,
         "description": "",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": [
           {
             "tasks": [
@@ -117,6 +132,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Json",
         "version": 1,
         "description": "",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": [
           {
             "tasks": [
@@ -136,6 +154,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Json",
         "version": 1,
         "description": "",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": [],
         "declarationSection": $properties
       }"""
@@ -147,6 +168,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Json",
         "version": 1,
         "description": "",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": [
           {
             "tasks": [
@@ -166,6 +190,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Json",
         "version": 1,
         "description": "",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": [],
         "acknowledgementSection": $properties
       }"""
@@ -199,6 +226,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Page validator",
         "version": 1,
         "description": "",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": [{
           "title": "Page",
           "fields": [{ "id": "first", "type": "text", "label": "First" }],
@@ -224,6 +254,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "version": 1,
           "description": "",
           "phaseBanner": ${Json.fromString(phaseBanner)},
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": []
         }"""
 
@@ -237,6 +270,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "version": 1,
         "description": "",
         "phaseBanner": "beta",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": []
       }"""
 
@@ -249,6 +285,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "version": 1,
         "description": "",
         "phaseBanner": "research",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": []
       }"""
 
@@ -261,6 +300,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "version": 1,
         "description": "",
         "developmentPhase": "beta",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": []
       }"""
 
@@ -1488,6 +1530,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Json",
         "version": 1,
         "description": true,
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": []
       }"""
 
@@ -1511,6 +1556,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "version": 1,
         "description": {
           "cy": "Cy test description"
+        },
+        "authConfig": {
+          "authModule": "hmrc"
         },
         "sections": [
           {
@@ -3564,6 +3612,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "formName": "Json",
           "version": 1,
           "description": "",
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": [],
           "emailCodeParameters": [
             {
@@ -3592,6 +3643,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "formName": "Json",
           "version": 1,
           "description": "",
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": [],
           "referrerConfig": {
             "exitMessage": {
@@ -3624,6 +3678,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "formName": "Json",
           "version": 1,
           "description": "",
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": [],
           "referrerConfig": {
             "allowedReferrerUrls": [
@@ -3655,6 +3712,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "formName": "Json",
           "version": 1,
           "description": "",
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": [],
           "referrerConfig": {
             "allowedReferrerUrls": [
@@ -3691,6 +3751,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "formName": "Json",
           "version": 1,
           "description": "",
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": [],
           "referrerConfig": {
             "allowedReferrerUrls": true,
@@ -3721,6 +3784,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "formName": "Json",
           "version": 1,
           "description": "",
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": [],
           "referrerConfig": {
             "allowedReferrerUrls": [
@@ -3756,6 +3822,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "formName": "Json",
           "version": 1,
           "description": "",
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": [],
           "referrerConfig": {
             "allowedReferrerUrls": [
@@ -3790,6 +3859,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "formName": "Json",
           "version": 1,
           "description": "",
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": [],
           "referrerConfig": {
             "allowedReferrerUrls": [
@@ -5985,6 +6057,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Json",
         "version": 1,
         "description": "",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": [],
         "emailCodeParameters": [
           {
@@ -6011,6 +6086,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "formName": "Json",
         "version": 1,
         "description": "",
+        "authConfig": {
+          "authModule": "hmrc"
+        },
         "sections": [],
         "emailCodeParameters": [
           {
@@ -6040,6 +6118,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "formName": "Json",
           "version": 1,
           "description": "",
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": [],
           "referrerConfig": {
             "allowedReferrerUrls": [
@@ -6069,6 +6150,9 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "formName": "Json",
           "version": 1,
           "description": "",
+          "authConfig": {
+            "authModule": "hmrc"
+          },
           "sections": [],
           "referrerConfig": {
             "allowedReferrerUrls": [
@@ -6991,5 +7075,25 @@ class JsonSchemeValidatorSpec extends FunSuite {
         "Error at ID <disposalsFile>: Property spreadsheet can only be used with type: [bulkUpload]"
       )
     )
+  }
+  test("validateJson rejects authConfig as empty object") {
+    val jsonTemplate =
+      json"""
+      {
+        "_id": "json-id",
+        "formName": "Json",
+        "version": 1,
+        "description": "",
+        "authConfig": {},
+        "sections": []
+      }"""
+
+    val result = validateJson(jsonTemplate)
+
+    val expectedResult = List(
+      "Error at <#/authConfig>: authConfig requires properties [authModule] to be present"
+    )
+
+    runInvalidJsonTest(result, expectedResult)
   }
 }

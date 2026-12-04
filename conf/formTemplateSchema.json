@@ -218,16 +218,21 @@
     "authConfig": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "authModule"
+      ],
       "properties": {
         "authModule": {
           "type": "string",
           "pattern": "^(email|hmrc|anonymous|composite|hmrcAny|hmrcVerified)$"
         },
         "configs": {
-          "type": "array"
+          "type": "array",
+          "maxItems": 2
         },
         "agentAccess": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^(requireMTDAgentEnrolment|denyAnyAgentAffinityUser|allowAnyAgentAffinityUser)$"
         },
         "enrolmentCheck": {
           "type": "string"
@@ -242,7 +247,7 @@
           "type": "string"
         },
         "enrolmentOutcomes": {
-          "type": "object"
+          "$ref": "#/$defs/enrolmentOutcomes"
         },
         "enrolmentSection": {
           "type": "object"
@@ -260,7 +265,8 @@
           "$ref": "#/$defs/stringOrEnCyObject"
         },
         "emailService": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^(dc|notify)$"
         },
         "ivFailure": {
           "$ref": "#/$defs/stringOrEnCyObject"
@@ -432,7 +438,8 @@
     "_id",
     "formName",
     "description",
-    "version"
+    "version",
+    "authConfig"
   ],
   "$defs": {
     "sections": {
@@ -1587,6 +1594,50 @@
           }
         }
       }
+    },
+    "enrolmentOutcomes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "notMatchedPage": {
+          "$ref": "#/$defs/enrolmentOutcome"
+        },
+        "alreadyLinkedPage": {
+          "$ref": "#/$defs/enrolmentOutcome"
+        },
+        "technicalFailurePage": {
+          "$ref": "#/$defs/enrolmentOutcome"
+        },
+        "successPage": {
+          "$ref": "#/$defs/enrolmentOutcome"
+        },
+        "insufficientCredentialsPage": {
+          "$ref": "#/$defs/enrolmentOutcome"
+        }
+      },
+      "required": [
+        "notMatchedPage",
+        "alreadyLinkedPage",
+        "technicalFailurePage",
+        "successPage",
+        "insufficientCredentialsPage"
+      ]
+    },
+    "enrolmentOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
+        "content": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        }
+      },
+      "required": [
+        "title",
+        "content"
+      ]
     },
     "stringOrEnCyObject": {
       "oneOf": [

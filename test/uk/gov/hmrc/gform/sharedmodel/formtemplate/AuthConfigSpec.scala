@@ -720,6 +720,12 @@ class AuthConfigSpec extends Spec with ScalaCheckDrivenPropertyChecks {
     )
   }
 
+  it should "reject authConfig when it is empty object" in {
+    errorMessages("{}".stripMargin) shouldBe List(
+      "'authModule' is undefined on object. Available keys are ''"
+    )
+  }
+
   "enrolmentActionMatch" should "return no action with input None" in {
     AuthConfig.enrolmentActionMatch(None) shouldBe NoAction
   }
