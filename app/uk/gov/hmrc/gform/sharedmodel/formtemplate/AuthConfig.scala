@@ -243,7 +243,7 @@ object AuthConfig {
 
   private def validateKeys(json: JsValue, authModule: AuthModule): JsResult[Unit] = {
     val allowed = allowedKeys(authModule)
-    val present = json.asOpt[JsObject].fold(Set.empty[String])(_.keys.toSet)
+    val present = json.asOpt[JsObject].fold(Set.empty[String])(_.keys.toSet).filterNot(_.startsWith("_"))
     val unknown = present - "authModule" -- allowed
     if (unknown.isEmpty) JsSuccess(())
     else {
@@ -358,7 +358,7 @@ object AuthConfig {
                                   )
                                 case None =>
                                   JsError(
-                                    "Error: Missing required field 'enrolmentOutcomes'. When 'enrolmentSection' is defined it must contain field name 'enrolmentOutcomes'"
+                                    "Error: When 'serviceId' is defined field 'enrolmentOutcomes' is mandatory."
                                   )
                               }
                           }
@@ -384,7 +384,10 @@ object AuthConfig {
                                       maybeEmailConfirmation
                                     )
                                   )
-                                case Some(other) => JsError(s"Invalid 'emailService' value for email auth $other")
+                                case Some(other) =>
+                                  JsError(
+                                    s"Invalid 'emailService' value for email auth '$other'. Only 'dc' or 'notify' are allowed"
+                                  )
                               }
                             case None => JsError("Missing 'emailCodeTemplate' field for email auth")
                           }

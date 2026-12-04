@@ -515,7 +515,7 @@ class AuthConfigSpec extends Spec with ScalaCheckDrivenPropertyChecks {
                                            |}""".stripMargin)
     authConfigValue.isError shouldBe true
     authConfigValue.asInstanceOf[JsError].errors.flatMap(_._2) should contain(
-      JsonValidationError("Invalid 'emailService' value for email auth invalid")
+      JsonValidationError("Invalid 'emailService' value for email auth 'invalid'. Only 'dc' or 'notify' are allowed")
     )
   }
 
