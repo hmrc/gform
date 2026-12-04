@@ -218,10 +218,13 @@
     "authConfig": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "authModule"
+      ],
       "properties": {
         "authModule": {
           "type": "string",
-          "pattern": "^(hmrc|anonymous|composite|hmrcAny|hmrcVerified)$"
+          "pattern": "^(email|hmrc|anonymous|composite|hmrcAny|hmrcVerified)$"
         },
         "configs": {
           "type": "array"
@@ -247,12 +250,27 @@
         "enrolmentSection": {
           "type": "object"
         },
+        "emailCodeTemplate": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
+        "emailUseInfo": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
+        "emailCodeHelp": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
+        "emailConfirmation": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
+        "emailService": {
+          "type": "string"
+        },
         "ivFailure": {
           "$ref": "#/$defs/stringOrEnCyObject"
         },
         "minimumCL": {
           "type": "string",
-          "pattern": "^(200|250)$"
+          "pattern": "^(200|250|600)$"
         },
         "allowOrganisations": {
           "type": "boolean"
