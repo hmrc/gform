@@ -219,10 +219,47 @@ object AuthConfig {
       case (Some(NeverVerb) | None, _) => EnrolmentAuth(serviceId, Never, enrolmentOutcomes)
     }
 
+  private def allowedKeys(authModule: AuthModule): Set[String] = authModule match {
+    case AuthModule.Hmrc =>
+      Set(
+        "agentAccess",
+        "enrolmentCheck",
+        "serviceId",
+        "regimeId",
+        "legacyFcEnrolmentVerifier",
+        "enrolmentOutcomes",
+        "enrolmentSection"
+      )
+    case AuthModule.Email =>
+      Set("emailCodeTemplate", "emailService", "emailUseInfo", "emailCodeHelp", "emailConfirmation")
+    case AuthModule.HmrcVerified =>
+      Set("ivFailure", "agentAccess", "minimumCL", "allowOrganisations", "allowSAIndividuals")
+    case AuthModule.Composite       => Set("configs")
+    case AuthModule.HmrcAny         => Set.empty
+    case AuthModule.AnonymousAccess => Set.empty
+    case AuthModule.AWSALBAccess    => Set.empty
+    case AuthModule.OfstedModule    => Set.empty
+  }
+
+  private def validateKeys(json: JsValue, authModule: AuthModule): JsResult[Unit] = {
+    val allowed = allowedKeys(authModule)
+    val present = json.asOpt[JsObject].fold(Set.empty[String])(_.keys.toSet).filterNot(_.startsWith("_"))
+    val unknown = present - "authModule" -- allowed
+    if (unknown.isEmpty) JsSuccess(())
+    else {
+      val accepted =
+        if (allowed.isEmpty) "no other keys" else s"only [${allowed.toList.sorted.mkString(", ")}]"
+      JsError(
+        s"authModule '${AuthModule.asString(authModule)}' does not accept [${unknown.toList.sorted.mkString(", ")}]. It accepts $accepted."
+      )
+    }
+  }
+
   implicit val format: OFormat[AuthConfig] = {
     val rawTemplateReads = Reads[AuthConfig] { json =>
       for {
         authModule                     <- (json \ "authModule").validate[AuthModule]
+        _                              <- validateKeys(json, authModule)
         maybeRegimeId                  <- (json \ "regimeId").validateOpt[RegimeId]
         maybeServiceId                 <- (json \ "serviceId").validateOpt[ServiceId]
         maybeLegacyFcEnrolmentVerifier <- (json \ "legacyFcEnrolmentVerifier").validateOpt[LegacyFcEnrolmentVerifier]
@@ -287,9 +324,20 @@ object AuthConfig {
                         case AuthModule.Hmrc =>
                           maybeServiceId match {
                             case None =>
-                              maybeAgentAccess.fold(JsSuccess(HmrcSimpleModule: AuthConfig))(agentAccess =>
-                                JsSuccess(HmrcAgentModule(agentAccess))
-                              )
+                              val needServiceId = List(
+                                "enrolmentCheck"            -> maybeEnrolmentCheck.isDefined,
+                                "regimeId"                  -> maybeRegimeId.isDefined,
+                                "legacyFcEnrolmentVerifier" -> maybeLegacyFcEnrolmentVerifier.isDefined,
+                                "enrolmentSection"          -> maybeEnrolmentSection.isDefined
+                              ).collect { case (key, true) => key }
+                              if (needServiceId.nonEmpty)
+                                JsError(
+                                  s"authModule 'hmrc' accepts [${needServiceId.mkString(", ")}] only together with 'serviceId'."
+                                )
+                              else
+                                maybeAgentAccess.fold(JsSuccess(HmrcSimpleModule: AuthConfig))(agentAccess =>
+                                  JsSuccess(HmrcAgentModule(agentAccess))
+                                )
                             case Some(serviceId) =>
                               maybeEnrolmentOutcomes match {
                                 case Some(enrolmentOutcomes) =>
@@ -310,7 +358,7 @@ object AuthConfig {
                                   )
                                 case None =>
                                   JsError(
-                                    "Error: Missing required field 'enrolmentOutcomes'. When 'enrolmentSection' is defined it must contain field name 'enrolmentOutcomes'"
+                                    "Error: When 'serviceId' is defined field 'enrolmentOutcomes' is mandatory."
                                   )
                               }
                           }
@@ -336,7 +384,10 @@ object AuthConfig {
                                       maybeEmailConfirmation
                                     )
                                   )
-                                case Some(other) => JsError(s"Invalid 'emailService' value for email auth $other")
+                                case Some(other) =>
+                                  JsError(
+                                    s"Invalid 'emailService' value for email auth '$other'. Only 'dc' or 'notify' are allowed"
+                                  )
                               }
                             case None => JsError("Missing 'emailCodeTemplate' field for email auth")
                           }
