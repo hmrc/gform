@@ -216,72 +216,7 @@
       ]
     },
     "authConfig": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "authModule"
-      ],
-      "properties": {
-        "authModule": {
-          "type": "string",
-          "pattern": "^(email|hmrc|anonymous|composite|hmrcAny|hmrcVerified)$"
-        },
-        "configs": {
-          "type": "array",
-          "maxItems": 2
-        },
-        "agentAccess": {
-          "type": "string",
-          "pattern": "^(requireMTDAgentEnrolment|denyAnyAgentAffinityUser|allowAnyAgentAffinityUser)$"
-        },
-        "enrolmentCheck": {
-          "type": "string"
-        },
-        "serviceId": {
-          "type": "string"
-        },
-        "regimeId": {
-          "type": "string"
-        },
-        "legacyFcEnrolmentVerifier": {
-          "type": "string"
-        },
-        "enrolmentOutcomes": {
-          "$ref": "#/$defs/enrolmentOutcomes"
-        },
-        "enrolmentSection": {
-          "type": "object"
-        },
-        "emailCodeTemplate": {
-          "$ref": "#/$defs/stringOrEnCyObject"
-        },
-        "emailUseInfo": {
-          "$ref": "#/$defs/stringOrEnCyObject"
-        },
-        "emailCodeHelp": {
-          "$ref": "#/$defs/stringOrEnCyObject"
-        },
-        "emailConfirmation": {
-          "$ref": "#/$defs/stringOrEnCyObject"
-        },
-        "emailService": {
-          "type": "string",
-          "pattern": "^(dc|notify)$"
-        },
-        "ivFailure": {
-          "$ref": "#/$defs/stringOrEnCyObject"
-        },
-        "minimumCL": {
-          "type": "string",
-          "pattern": "^(200|250|600)$"
-        },
-        "allowOrganisations": {
-          "type": "boolean"
-        },
-        "allowSAIndividuals": {
-          "type": "boolean"
-        }
-      }
+      "$ref": "#/$defs/authConfig"
     },
     "sections": {
       "type": "array",
@@ -442,6 +377,84 @@
     "authConfig"
   ],
   "$defs": {
+    "authConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authModule"
+      ],
+      "properties": {
+        "authModule": {
+          "type": "string",
+          "pattern": "^(email|hmrc|anonymous|composite|hmrcAny|hmrcVerified)$"
+        },
+        "agentAccess": {
+          "type": "string",
+          "pattern": "^(requireMTDAgentEnrolment|denyAnyAgentAffinityUser|allowAnyAgentAffinityUser)$"
+        },
+        "enrolmentCheck": {
+          "type": "string"
+        },
+        "serviceId": {
+          "type": "string"
+        },
+        "regimeId": {
+          "type": "string"
+        },
+        "legacyFcEnrolmentVerifier": {
+          "type": "string"
+        },
+        "enrolmentOutcomes": {
+          "$ref": "#/$defs/enrolmentOutcomes"
+        },
+        "enrolmentSection": {
+          "type": "object"
+        },
+        "emailCodeTemplate": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
+        "emailUseInfo": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
+        "emailCodeHelp": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
+        "emailConfirmation": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
+        "emailService": {
+          "type": "string",
+          "pattern": "^(dc|notify)$"
+        },
+        "ivFailure": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
+        "minimumCL": {
+          "type": "string",
+          "pattern": "^(200|250|600)$"
+        },
+        "allowOrganisations": {
+          "type": "boolean"
+        },
+        "allowSAIndividuals": {
+          "type": "boolean"
+        },
+        "configs": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/authConfig"
+              },
+              {
+                "$ref": "#/$defs/authConfig"
+              }
+            ]
+          }
+        }
+      }
+    },
     "sections": {
       "type": "object",
       "additionalProperties": false,
