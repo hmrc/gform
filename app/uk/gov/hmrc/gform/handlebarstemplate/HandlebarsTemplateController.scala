@@ -16,8 +16,6 @@
 
 package uk.gov.hmrc.gform.handlebarstemplate
 
-import cats.implicits.catsSyntaxApplicativeId
-import com.github.jknack.handlebars.HandlebarsException
 import org.slf4j.LoggerFactory
 import play.api.libs.json.Json
 import play.api.mvc.ControllerComponents
@@ -61,7 +59,11 @@ class HandlebarsTemplateController(
                          }
       handlebarValidationResult <- formTemplateOpt match {
                                      case Some(formTemplate) =>
-                                       validateHandlebarsTemplate(handleBarsTemplate, formTemplate)
+                                       HandlebarsValidationHelpers.validateHandlebarsTemplate(
+                                         handleBarsTemplate.payload,
+                                         formTemplate,
+                                         conditionPayload = true
+                                       )
                                      case None =>
                                        Future.successful(
                                          Some(
@@ -77,25 +79,6 @@ class HandlebarsTemplateController(
     } yield handlebarValidationResult match {
       case None          => NoContent
       case Some(warning) => Ok("Handlebars template uploaded successfully, but with a warning: " + warning)
-    }
-  }
-
-  private def validateHandlebarsTemplate(
-    handlebarsTemplate: HandlebarsTemplate,
-    formTemplate: FormTemplate
-  ): Future[Option[String]] = {
-    import HandlebarsValidationHelpers._
-    try {
-      val missingFields: Set[String] = validateHandlebarsPayload(handlebarsTemplate.payload, formTemplate)
-      if (missingFields.nonEmpty) {
-        Some(s"Invalid Handlebars template; fields not found in form: ${missingFields.toList.sorted.mkString(", ")}")
-          .pure[Future]
-      } else
-        None.pure[Future]
-    } catch {
-      case he: HandlebarsException =>
-        Future.failed(new IllegalArgumentException(s"Invalid Handlebars template; error: ${he.getMessage}", he))
-      case e: Exception => Future.failed(e)
     }
   }
 
