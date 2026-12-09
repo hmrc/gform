@@ -23,7 +23,7 @@ class PodAuthorisationDetailsModelsSuite extends FunSuite {
 
   private val fullResponse = Json.parse(
     """|{
-       |  "generalDecisionDetails": { "emailConsent": true },
+       |  "generalDecisionDetails": { "emailConsent": true, "welshCommunications": false },
        |  "exporterDetails": {
        |    "eori": "GB523456789586000",
        |    "fullName": "Andrew Flintoff",
@@ -59,7 +59,7 @@ class PodAuthorisationDetailsModelsSuite extends FunSuite {
 
   private val minimalResponse = Json.parse(
     """|{
-       |  "generalDecisionDetails": { "emailConsent": false },
+       |  "generalDecisionDetails": { "emailConsent": false, "welshCommunications": true },
        |  "exporterDetails": {
        |    "eori": "GB123456789000",
        |    "fullName": "Acme Limited",
@@ -93,6 +93,7 @@ class PodAuthorisationDetailsModelsSuite extends FunSuite {
 
     val expectedFirstRow = FlattenedPodAuthorisationDetails(
       emailConsent = true,
+      welshCommunications = false,
       exporterEori = "GB523456789586000",
       exporterFullName = "Andrew Flintoff",
       exporterAddressName = Some("Rose Cottage"),
@@ -134,6 +135,7 @@ class PodAuthorisationDetailsModelsSuite extends FunSuite {
     assertEquals(row.exporterCountryCode, None)
     assertEquals(row.yourDetailsTelephoneNumber, None)
     assertEquals(row.emailConsent, false)
+    assertEquals(row.welshCommunications, true)
     assertEquals(row.exporterActivity, "Production")
     assertEquals(row.version, 9999)
     assertEquals(row.hs4Code, Some("2202"))
@@ -147,6 +149,7 @@ class PodAuthorisationDetailsModelsSuite extends FunSuite {
     assertEquals((row \ "exporterAddressName").toOption, None)
     assertEquals((row \ "yourDetailsTelephoneNumber").toOption, None)
     assertEquals((row \ "emailConsent").as[Boolean], false)
+    assertEquals((row \ "welshCommunications").as[Boolean], true)
     assertEquals((row \ "version").as[Int], 9999)
     assertEquals((row \ "hs4Code").as[String], "2202")
   }

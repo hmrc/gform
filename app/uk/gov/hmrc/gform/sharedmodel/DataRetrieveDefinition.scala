@@ -1194,6 +1194,7 @@ object DataRetrieveDefinitions {
 
   private val ftaPodAuthorisationDetailsAttributes: List[(String, DataRetrieve.AttrType)] = List(
     "emailConsent"               -> DataRetrieve.AttrType.String,
+    "welshCommunications"        -> DataRetrieve.AttrType.String,
     "exporterEori"               -> DataRetrieve.AttrType.String,
     "exporterFullName"           -> DataRetrieve.AttrType.String,
     "exporterAddressName"        -> DataRetrieve.AttrType.String,
@@ -1215,10 +1216,7 @@ object DataRetrieveDefinitions {
     // Must be passed back unchanged in the FTAPOD2 POST, where PDS uses it for its stale data check (409 on mismatch).
     "lastPodAuthModifiedDate" -> DataRetrieve.AttrType.String,
     "hs4Code"                 -> DataRetrieve.AttrType.String,
-    "goodsDescription"        -> DataRetrieve.AttrType.String,
-    // Only populated by gform-frontend exceptional responses for 400 business failures, with a fixed value per
-    // known PDS validationMessage. PDS failure codes have not been decided yet, so failureCode is not exposed.
-    "businessFailure" -> DataRetrieve.AttrType.String
+    "goodsDescription"        -> DataRetrieve.AttrType.String
   )
 
   val ftaPodAuthorisationDetails = DataRetrieveDefinition(
@@ -1238,17 +1236,15 @@ object DataRetrieveDefinitions {
       DataRetrieve.Attribute(name) -> attrType
     }.toMap,
     Some(
-      // TODO: Update with the correct link when available
-      "https://jira.tools.tax.service.gov.uk/browse/GFORMS-5108"
+      "https://admin.tax.service.gov.uk/integration-hub/apis/view-specification/5165308e-2ef6-4833-a290-5a4f31a98438"
     ),
     UrlDescriptor(
       urlPath = "/if/fta/maintainpodauthorisationdetails/{{podReference}}/v1",
       destination = UrlDestination.GForm
     ),
     Some(
-      // TODO: Placeholder until the IF endpoint for FTAPOD2 (maintainPodAuthorisationDetails) is available
       UrlDescriptor(
-        urlPath = "/fta/maintainPodAuthorisationDetails/{{podReference}}/v1",
+        urlPath = "/ta/fta/retrieve/authorisationDetails/v1/{{podReference}}",
         destination = UrlDestination.IF
       )
     )
