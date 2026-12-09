@@ -151,7 +151,7 @@ class IfControllerSpec extends UnitSpec {
     val happyPathBody = Json.stringify(
       Json.parse(
         """|{
-           |  "generalDecisionDetails": { "emailConsent": true },
+           |  "generalDecisionDetails": { "emailConsent": true, "welshCommunications": false },
            |  "exporterDetails": {
            |    "eori": "GB523456789586000",
            |    "fullName": "Andrew Flintoff",
@@ -197,7 +197,7 @@ class IfControllerSpec extends UnitSpec {
       await(controller(httpClient).podAuthorisationDetails(podReference)(request()))
 
       httpClient.capturedUrl.map(_.toString) shouldBe Some(
-        s"http://localhost:9197/gform-stubs/fta/maintainPodAuthorisationDetails/$podReference/v1"
+        s"http://localhost:9197/gform-stubs/ta/fta/retrieve/authorisationDetails/v1/$podReference"
       )
       val headers = httpClient.capturedHeaders.toMap
       headers.get("Authorization") shouldBe Some("Bearer " + "token")
@@ -220,6 +220,7 @@ class IfControllerSpec extends UnitSpec {
       rows.foreach { row =>
         (row \ "exporterEori").as[String] shouldBe "GB523456789586000"
         (row \ "emailConsent").as[Boolean] shouldBe true
+        (row \ "welshCommunications").as[Boolean] shouldBe false
         (row \ "version").as[Int] shouldBe 1
         (row \ "lastPodAuthModifiedDate").as[String] shouldBe "2026-10-05T22:28:58.303182443Z"
       }
@@ -234,32 +235,50 @@ class IfControllerSpec extends UnitSpec {
       contentAsString(result) shouldBe body
     }
 
-    "pass through a 400 business failure unchanged" in new Fixture {
-      val body =
-        """{"businessFailure":{"podReference":"POD123456789012","failureCode":"2","validationMessage":"Decision not current"}}"""
+    def errorDetailBody(errorCode: String, source: String) =
+      s"""{"errorDetail":{"errorCode":"$errorCode","errorMessage":"Some error","source":"$source","sourceFaultDetail":{"detail":["Some detail"]},"timestamp":"2026-12-09T10:00:00.000Z","correlationId":"correlation-123"}}"""
 
-      val result = controller(HttpResponse(400, body)).podAuthorisationDetails(podReference)(request())
+    "return a 404 when EIS wraps a backend 404 in a 500" in new Fixture {
+      val body = errorDetailBody("404", "Backend")
 
-      status(result) shouldBe Status.BAD_REQUEST
+      val result = controller(HttpResponse(500, body)).podAuthorisationDetails(podReference)(request())
+
+      status(result) shouldBe Status.NOT_FOUND
       contentType(result) shouldBe Some("application/json")
       contentAsString(result) shouldBe body
     }
 
-    "pass through a 404 unchanged" in new Fixture {
-      val body = """{"errorDetail":{"errorCode":404,"errorMessage":"Not Found"}}"""
-
-      val result = controller(HttpResponse(404, body)).podAuthorisationDetails(podReference)(request())
-
-      status(result) shouldBe Status.NOT_FOUND
-      contentAsString(result) shouldBe body
-    }
-
-    "pass through a 500 unchanged" in new Fixture {
-      val body = """{"errorDetail":{"errorCode":500,"errorMessage":"An internal error has occurred"}}"""
+    "pass through a wrapped backend 500 unchanged" in new Fixture {
+      val body = errorDetailBody("500", "Backend")
 
       val result = controller(HttpResponse(500, body)).podAuthorisationDetails(podReference)(request())
 
       status(result) shouldBe Status.INTERNAL_SERVER_ERROR
+      contentAsString(result) shouldBe body
+    }
+
+    "pass through an EIS 500 unchanged even if its errorCode is 404" in new Fixture {
+      val body = errorDetailBody("404", "journey-fta04a-service-camel")
+
+      val result = controller(HttpResponse(500, body)).podAuthorisationDetails(podReference)(request())
+
+      status(result) shouldBe Status.INTERNAL_SERVER_ERROR
+    }
+
+    "pass through a 500 with a body that is not JSON unchanged" in new Fixture {
+      val result =
+        controller(HttpResponse(500, "Internal Server Error")).podAuthorisationDetails(podReference)(request())
+
+      status(result) shouldBe Status.INTERNAL_SERVER_ERROR
+      contentAsString(result) shouldBe "Internal Server Error"
+    }
+
+    "pass through an EIS 400 unchanged" in new Fixture {
+      val body = errorDetailBody("400", "journey-fta04a-service-camel")
+
+      val result = controller(HttpResponse(400, body)).podAuthorisationDetails(podReference)(request())
+
+      status(result) shouldBe Status.BAD_REQUEST
       contentAsString(result) shouldBe body
     }
 

@@ -19,7 +19,7 @@ package uk.gov.hmrc.gform.integrationFramework
 import julienrf.json.derived
 import play.api.libs.json.OFormat
 
-case class GeneralDecisionDetails(emailConsent: Boolean)
+case class GeneralDecisionDetails(emailConsent: Boolean, welshCommunications: Boolean)
 
 object GeneralDecisionDetails {
   implicit val format: OFormat[GeneralDecisionDetails] = derived.oformat()
@@ -92,6 +92,7 @@ case class PodAuthorisationDetailsResponse(
     def row(goodsItem: Option[PodGoodsItem]) =
       FlattenedPodAuthorisationDetails(
         emailConsent = generalDecisionDetails.emailConsent,
+        welshCommunications = generalDecisionDetails.welshCommunications,
         exporterEori = exporterDetails.eori,
         exporterFullName = exporterDetails.fullName,
         exporterAddressName = exporterDetails.ukAddress.name,
@@ -127,6 +128,7 @@ object PodAuthorisationDetailsResponse {
 
 case class FlattenedPodAuthorisationDetails(
   emailConsent: Boolean,
+  welshCommunications: Boolean,
   exporterEori: String,
   exporterFullName: String,
   exporterAddressName: Option[String],

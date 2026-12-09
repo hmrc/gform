@@ -32,6 +32,7 @@ import java.net.URL
 import java.time.format.DateTimeFormatter
 import java.time.{ ZoneOffset, ZonedDateTime }
 import scala.concurrent.ExecutionContext
+import scala.util.Try
 
 case class ManageEmailsResponse(primaryEmail: String, secondaryEmails: Seq[String])
 
@@ -184,17 +185,16 @@ class IfController(configModule: ConfigModule, wSHttpModule: WSHttpModule, cc: C
       ifRequest(urlPath, correlationId, AuthorizationName("gccftalookup")).get.execute
         .map { resp =>
           val body = resp.body
+          // EIS returns backend (PDS) errors as HTTP 500, with the backend status in errorDetail.errorCode.
+          // A backend 404 means there is no authorisation for the POD reference, so return it as a 404, which
+          // gform-frontend treats as an empty data retrieve result.
+          val isBackendNotFound = resp.status == 500 && isBackendError(body, "404")
+          val status = if (isBackendNotFound) NOT_FOUND else resp.status
+
           if (resp.status > 299) {
             val msg =
               s"non 2xx response from IF podAuthorisationDetails. Response code: ${resp.status}. Body: $body"
-            // 400 (business failure) and 404 are expected for some POD references, so log them as warnings.
-            // TODO: GFORMS-5108 - PDS failure codes have not been decided yet. Further handling is expected
-            //  here based on whatever the failure codes are intended to convey once those details are known.
-            if (resp.status == 400 || resp.status == 404) {
-              logger.warn(msg)
-            } else {
-              logger.error(msg)
-            }
+            if (isBackendNotFound) logger.warn(msg) else logger.error(msg)
           }
 
           val responseBody = if (resp.status == 200) {
@@ -210,11 +210,21 @@ class IfController(configModule: ConfigModule, wSHttpModule: WSHttpModule, cc: C
             body
           }
 
-          Status(resp.status)(responseBody).as("application/json")
+          Status(status)(responseBody).as("application/json")
         }
         .recover(standardErrors(correlationId))
     }
   }
+
+  private def isBackendError(body: String, errorCode: String): Boolean =
+    Try(Json.parse(body)).toOption.exists { json =>
+      val errorDetail = json \ "errorDetail"
+      val code = (errorDetail \ "errorCode").toOption.collect {
+        case JsString(value) => value
+        case JsNumber(value) => value.toString
+      }
+      (errorDetail \ "source").asOpt[String].contains("Backend") && code.contains(errorCode)
+    }
 
   private def standardErrors(correlationId: String): PartialFunction[Throwable, Result] = {
     case e: HttpException =>
