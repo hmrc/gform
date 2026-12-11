@@ -307,8 +307,8 @@ object Substituter {
           rows = t.rows(substitutions),
           summaryValue = t.summaryValue(substitutions)
         )
-      case b: Button               => b.copy(reference = b.reference(substitutions), amountInPence = b.amountInPence(substitutions))
-      case b @ BulkUpload(_, _, _) => b
+      case b: Button                  => b.copy(reference = b.reference(substitutions), amountInPence = b.amountInPence(substitutions))
+      case b @ BulkUpload(_, _, _, _) => b
     }
 
   implicit def formComponentValidatorSubstituter[A](implicit

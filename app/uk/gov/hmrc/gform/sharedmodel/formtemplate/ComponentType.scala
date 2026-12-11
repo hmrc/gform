@@ -596,7 +596,8 @@ object Button {
 case class BulkUpload(
   subjectForms: SubjectForms,
   spreadsheet: List[SpreadsheetColumn],
-  fileSizeLimit: Option[Int]
+  fileSizeLimit: Option[Int],
+  strict: Boolean
 ) extends ComponentType
 
 object BulkUpload {
@@ -613,6 +614,7 @@ object SubjectForms {
 }
 
 final case class SpreadsheetColumn(
+  id: String,
   title: String, // Handle only english spreadsheet
   mandatory: Boolean,
   role: Option[DataRole],
@@ -723,7 +725,7 @@ object ComponentType {
         )
       case Button(reference, amountInPence, _, _) =>
         List(ExprWithPath(path, reference)) ++ List(ExprWithPath(path, amountInPence))
-      case BulkUpload(_, _, _) => Nil // No expressions should be used in spreadsheet definition
+      case BulkUpload(_, _, _, _) => Nil // No expressions should be used in spreadsheet definition
     }
 
 }
