@@ -59,10 +59,10 @@ object BulkUploadService {
     }
 
     def generateXlsx(bulkUpload: BulkUpload): Array[Byte] =
-      buildWorkbook(bulkUpload.spreadsheet, List.empty[List[String]])
+      buildWorkbook(bulkUpload.spreadsheet, List.empty[Map[String, String]])
   }
 
-  private def buildWorkbook(columns: List[SpreadsheetColumn], data: List[List[String]]): Array[Byte] =
+  private def buildWorkbook(columns: List[SpreadsheetColumn], data: List[Map[String, String]]): Array[Byte] =
     Using.resource(new XSSFWorkbook()) { workBook =>
       val sheet = workBook.createSheet("Sheet1")
       val style = workBook.createCellStyle()
@@ -79,10 +79,11 @@ object BulkUploadService {
 
       data.zipWithIndex.foreach { case (rowData, rowIdx) =>
         val row = sheet.createRow(rowIdx + 1)
-        rowData.zipWithIndex.foreach { case (cellData, cellIdx) =>
+        // Column order is defined by the spreadsheet columns, not by the map
+        columns.zipWithIndex.foreach { case (column, cellIdx) =>
           val cell = row.createCell(cellIdx)
           cell.setCellStyle(style)
-          cell.setCellValue(cellData)
+          cell.setCellValue(rowData.getOrElse(column.id, ""))
         }
       }
 
