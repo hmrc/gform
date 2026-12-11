@@ -496,7 +496,8 @@ class FormComponentMaker(json: JsValue) {
       subjectForms       <- toOpt((json \ "subjectForms").validate[SubjectForms], "/subjectForms")
       bulkUpload         <- toOpt((json \ "spreadsheet").validate[List[SpreadsheetColumn]], "/spreadsheet")
       maybeFileSizeLimit <- toOpt((json \ "fileSizeLimit").validateOpt[Int], "/fileSizeLimit")
-    } yield BulkUpload(subjectForms, bulkUpload, maybeFileSizeLimit)
+      maybeStrict        <- toOpt((json \ "strict").validateOpt[Boolean], "/strict")
+    } yield BulkUpload(subjectForms, bulkUpload, maybeFileSizeLimit, maybeStrict.getOrElse(true))
 
   lazy val textOpt: Opt[ComponentType] = {
     for {
