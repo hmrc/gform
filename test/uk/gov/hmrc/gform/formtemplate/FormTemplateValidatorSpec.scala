@@ -39,22 +39,24 @@ class FormTemplateValidatorSpec
   "validateBulkUpload" should {
     def validateBulkUpload(columns: List[SpreadsheetColumn], fileSizeLimit: Option[Int] = None): ValidationResult =
       FormTemplateValidator.validateComponentTypes(
-        List(BulkUpload(SubjectForms(toSmartString("disposal"), toSmartString("disposals")), columns, fileSizeLimit)),
+        List(
+          BulkUpload(SubjectForms(toSmartString("disposal"), toSmartString("disposals")), columns, fileSizeLimit, true)
+        ),
         mkFormTemplate(Nil)
       )
 
     "accept one primary, one secondary and unique titles" in {
       val columns = List(
-        SpreadsheetColumn("Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
-        SpreadsheetColumn("Date", mandatory = true, Some(DataRole.Secondary), ColumnType.Date),
-        SpreadsheetColumn("Amount", mandatory = false, None, ColumnType.Number)
+        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
+        SpreadsheetColumn("date", "Date", mandatory = true, Some(DataRole.Secondary), ColumnType.Date),
+        SpreadsheetColumn("amount", "Amount", mandatory = false, None, ColumnType.Number)
       )
       validateBulkUpload(columns, Some(10)) shouldBe Valid
     }
 
     "reject spreadsheet without primary column" in {
       val columns = List(
-        SpreadsheetColumn("Name", mandatory = true, None, ColumnType.Text)
+        SpreadsheetColumn("name", "Name", mandatory = true, None, ColumnType.Text)
       )
       validateBulkUpload(columns) shouldBe Invalid(
         "bulkUpload spreadsheet must have exactly one column with role 'primary', found 0"
@@ -63,8 +65,8 @@ class FormTemplateValidatorSpec
 
     "reject spreadsheet with two primary columns" in {
       val columns = List(
-        SpreadsheetColumn("Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
-        SpreadsheetColumn("Date", mandatory = true, Some(DataRole.Primary), ColumnType.Date)
+        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
+        SpreadsheetColumn("date", "Date", mandatory = true, Some(DataRole.Primary), ColumnType.Date)
       )
       validateBulkUpload(columns) shouldBe Invalid(
         "bulkUpload spreadsheet must have exactly one column with role 'primary', found 2"
@@ -73,9 +75,9 @@ class FormTemplateValidatorSpec
 
     "reject spreadsheet with two secondary columns" in {
       val columns = List(
-        SpreadsheetColumn("Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
-        SpreadsheetColumn("Date", mandatory = true, Some(DataRole.Secondary), ColumnType.Date),
-        SpreadsheetColumn("Amount", mandatory = true, Some(DataRole.Secondary), ColumnType.Number)
+        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
+        SpreadsheetColumn("date", "Date", mandatory = true, Some(DataRole.Secondary), ColumnType.Date),
+        SpreadsheetColumn("amount", "Amount", mandatory = true, Some(DataRole.Secondary), ColumnType.Number)
       )
       validateBulkUpload(columns) shouldBe Invalid(
         "bulkUpload spreadsheet can have at most one column with role 'secondary', found 2"
@@ -84,23 +86,23 @@ class FormTemplateValidatorSpec
 
     "reject blank column title" in {
       val columns = List(
-        SpreadsheetColumn("Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
-        SpreadsheetColumn("  ", mandatory = true, None, ColumnType.Text)
+        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
+        SpreadsheetColumn("  ", "  ", mandatory = true, None, ColumnType.Text)
       )
       validateBulkUpload(columns) shouldBe Invalid("bulkUpload spreadsheet column titles must not be blank")
     }
 
     "reject duplicate column titles ignoring case and surrounding spaces" in {
       val columns = List(
-        SpreadsheetColumn("Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
-        SpreadsheetColumn(" name ", mandatory = true, None, ColumnType.Text)
+        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
+        SpreadsheetColumn("name", " name ", mandatory = true, None, ColumnType.Text)
       )
       validateBulkUpload(columns) shouldBe Invalid("bulkUpload spreadsheet has duplicate column titles: name")
     }
 
     "reject file size limit which is not positive" in {
       val columns = List(
-        SpreadsheetColumn("Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text)
+        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text)
       )
       validateBulkUpload(columns, Some(0)) shouldBe Invalid("bulkUpload fileSizeLimit must be greater than 0")
     }

@@ -6841,11 +6841,13 @@ class JsonSchemeValidatorSpec extends FunSuite {
             },
             "spreadsheet": [
               {
+                "id": "name",
                 "title": "Name",
                 "role": "primary",
                 "type": "text"
               },
               {
+                "id": "date",
                 "title": "Date",
                 "mandatory": false,
                 "type": "date"
@@ -6867,6 +6869,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
             "label": "Upload",
             "spreadsheet": [
               {
+                "id": "name",
                 "title": "Name",
                 "role": "primary",
                 "type": "text"
@@ -6938,7 +6941,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
            |  "type": "bulkUpload",
            |  "label": "Upload",
            |  "subjectForms": { "singular": "disposal", "plural": "disposals" },
-           |  "spreadsheet": [ { "title": "Name", "role": "primary", "type": "text" } ],
+           |  "spreadsheet": [ { "id": "name", "title": "Name", "role": "primary", "type": "text" } ],
            |  $overrides
            |}""".stripMargin
       )
@@ -7008,7 +7011,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
         |  }
         |]
         |""".stripMargin,
-      List("Error at ID <disposalsFile: spreadsheet>: items requires properties [title, type] to be present")
+      List("Error at ID <disposalsFile: spreadsheet>: items requires properties [id, title, type] to be present")
     )
   }
 
@@ -7016,6 +7019,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val errors = bulkUploadErrors("""
                                     |"spreadsheet": [
                                     |  {
+                                    |    "id": "name",
                                     |    "title": "Name",
                                     |    "type": "boolean"
                                     |  }
@@ -7028,6 +7032,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
     val errors = bulkUploadErrors("""
                                     |"spreadsheet": [
                                     |  {
+                                    |    "id": "name",
                                     |    "title": "Name",
                                     |    "type": "text",
                                     |    "role": "third"
@@ -7042,13 +7047,14 @@ class JsonSchemeValidatorSpec extends FunSuite {
       """
         |"spreadsheet": [
         |  {
+        |    "id": "name",
         |    "title": "Name",
         |    "type": "text",
         |    "mandatory": "yes"
         |  }
         |]
         |""".stripMargin,
-      List("Error at ID <disposalsFile: spreadsheet/0>: Property mandatory expected type [Boolean], found [String]")
+      List("Error at ID <name>: Property mandatory expected type [Boolean], found [String]")
     )
   }
 
@@ -7057,13 +7063,14 @@ class JsonSchemeValidatorSpec extends FunSuite {
       """
         |"spreadsheet": [
         |  {
+        |    "id": "name",
         |    "title": "Name",
         |    "type": "text",
         |    "other": 1
         |  }
         |]
         |""".stripMargin,
-      List("Error at ID <disposalsFile: spreadsheet/0>: items has invalid key(s) [other]")
+      List("Error at ID <name>: items has invalid key(s) [other]")
     )
   }
 
