@@ -1242,12 +1242,19 @@
           ],
           "additionalProperties": false
         },
+        "strict": {
+          "type": "boolean"
+        },
         "spreadsheet": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
             "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9-]+$"
+              },
               "title": {
                 "type": "string"
               },
@@ -1271,6 +1278,7 @@
               }
             },
             "required": [
+              "id",
               "title",
               "type"
             ],
