@@ -4853,6 +4853,31 @@ class JsonSchemeValidatorSpec extends FunSuite {
   }
 
   test(
+    "validateJson rejects the form gracefully when an acknowledgementSection contains the property [displayFeedbackLink] with an invalid type"
+  ) {
+    val testProperties =
+      json"""
+      {
+        "title": {
+          "en": "English title",
+          "cy": "Welsh title"
+        },
+        "displayFeedbackLink": [],
+        "fields": []
+      }"""
+
+    val jsonTemplate = constructTestAcknowledgementSectionJsonTemplate(testProperties)
+
+    val result = validateJson(jsonTemplate)
+
+    val expectedResult = List(
+      "Error at <#/acknowledgementSection/displayFeedbackLink>: Property displayFeedbackLink expected type [Boolean], found [JSONArray]"
+    )
+
+    runInvalidJsonTest(result, expectedResult)
+  }
+
+  test(
     "validateJson rejects the form gracefully when an acknowledgementSection contains the property [instructionPdf] with an invalid type"
   ) {
     val testProperties =
@@ -6320,7 +6345,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
   }
 
   test(
-    "validateJson accepts the form when an acknowledgementSection includes valid [title, showReference, instructionPdf, pdf, fields]"
+    "validateJson accepts the form when an acknowledgementSection includes valid [title, showReference, instructionPdf, pdf, fields, displayFeedbackLink]"
   ) {
     val testProperties =
       json"""
@@ -6352,7 +6377,8 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "tabularFormat": true,
           "includeSignatureBox": true
         },
-        "fields": []
+        "fields": [],
+        "displayFeedbackLink": false
       }"""
 
     val jsonTemplate = constructTestAcknowledgementSectionJsonTemplate(testProperties)
