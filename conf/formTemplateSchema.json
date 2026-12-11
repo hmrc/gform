@@ -305,6 +305,9 @@
         "showBanner": {
           "type": "boolean"
         },
+        "displayFeedbackLink": {
+          "type": "boolean"
+        },
         "note": {
           "type": [
             "string",
