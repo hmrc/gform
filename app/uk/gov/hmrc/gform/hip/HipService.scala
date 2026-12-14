@@ -19,9 +19,9 @@ package uk.gov.hmrc.gform.hip
 import org.slf4j.LoggerFactory
 import play.api.libs.json._
 import uk.gov.hmrc.domain.EmpRef
-import uk.gov.hmrc.gform.hip.models.NIEmployments
+import uk.gov.hmrc.gform.hip.models.{ BikExceptions, NIEmployments }
 import uk.gov.hmrc.gform.sharedmodel.sdes.CorrelationId
-import uk.gov.hmrc.http.HeaderCarrier
+import uk.gov.hmrc.http.{ HeaderCarrier, InternalServerException }
 
 import scala.concurrent.{ ExecutionContext, Future }
 import scala.util.{ Failure, Success, Try }
@@ -31,6 +31,10 @@ trait HipServiceAlgebra[F[_]] {
     hc: HeaderCarrier
   ): F[JsValue]
   def getEmployments(nino: String, taxYear: Int, correlationId: CorrelationId)(implicit
+    ec: ExecutionContext,
+    hc: HeaderCarrier
+  ): F[JsValue]
+  def getBikExceptions(nino: String, taxYear: Int, employmentSequenceNumber: Int, correlationId: CorrelationId)(implicit
     ec: ExecutionContext,
     hc: HeaderCarrier
   ): F[JsValue]
@@ -84,4 +88,22 @@ class HipService(
 
     Json.toJson(transformed)
   }
+
+  def getBikExceptions(nino: String, taxYear: Int, employmentSequenceNumber: Int, correlationId: CorrelationId)(implicit
+    ec: ExecutionContext,
+    hc: HeaderCarrier
+  ): Future[JsValue] =
+    connector
+      .getBikExceptions(nino, taxYear, employmentSequenceNumber, correlationId)
+      .map(transformBikExceptions)
+
+  //An unreadable response is treated as a failure rather than an empty list
+  // because an empty list would be interpreted as the employment having no exception.
+  private def transformBikExceptions(result: JsValue): JsValue =
+    result.validate[BikExceptions] match {
+      case JsSuccess(bikExceptions, _) => Json.toJson(bikExceptions.exceptions.getOrElse(List.empty))
+      case JsError(err) =>
+        logger.error(s"Unable to transform BIK exceptions data; $err")
+        throw new InternalServerException("Unable to transform BIK exceptions data")
+    }
 }

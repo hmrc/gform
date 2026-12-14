@@ -821,6 +821,45 @@ object DataRetrieveDefinitions {
     )
   )
 
+  val bikExceptions = DataRetrieveDefinition(
+    DataRetrieve.Type("bikExceptions"),
+    Attr.FromArray(
+      List(
+        "employmentSequenceNumber",
+        "employerReference",
+        "employmentIdentifier",
+        "payeSchemeOperatorName",
+        "worksNumber",
+        "startDate",
+        "endDate"
+      ).map(name => AttributeInstruction(DataRetrieve.Attribute(name), ConstructAttribute.AsIs(Fetch(List(name)))))
+    ),
+    List(
+      Parameter("nino"),
+      Parameter("taxYear"),
+      Parameter("employmentSequenceNumber")
+    ),
+    Map(
+      DataRetrieve.Attribute("employmentSequenceNumber") -> DataRetrieve.AttrType.Number,
+      DataRetrieve.Attribute("startDate")                -> DataRetrieve.AttrType.Date,
+      DataRetrieve.Attribute("endDate")                  -> DataRetrieve.AttrType.Date
+    ),
+    Some(
+      "https://admin.tax.service.gov.uk/integration-hub/apis/view-specification/444a153d-cacc-4272-add2-e9ee8a9c72f4"
+    ),
+    UrlDescriptor(
+      urlPath = "/hip/bik-exceptions/{{nino}}/{{taxYear}}/{{employmentSequenceNumber}}",
+      destination = UrlDestination.GForm
+    ),
+    Some(
+      UrlDescriptor(
+        urlPath =
+          "/paye/employee/{{nino}}/payrolled-benefits-in-kind/{{taxYear}}/exception?employmentSequenceNumber={{employmentSequenceNumber}}",
+        destination = UrlDestination.HIP
+      )
+    )
+  )
+
   val hmrcRosmRegistrationCheck = DataRetrieveDefinition(
     DataRetrieve.Type("hmrcRosmRegistrationCheck"),
     Attr.FromObject(
@@ -1262,6 +1301,7 @@ object DataRetrieveDefinitions {
       ninoInsights,
       bankAccountInsights,
       employments,
+      bikExceptions,
       hmrcRosmRegistrationCheck,
       agentDetails,
       hmrcTaxRates,

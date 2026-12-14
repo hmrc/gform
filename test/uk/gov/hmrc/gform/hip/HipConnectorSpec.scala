@@ -46,8 +46,11 @@ class HipConnectorSpec extends AnyWordSpecLike with Matchers with ScalaFutures {
   )
 
   private def connector(response: HttpResponse): HipConnector =
+    connector(new ResponseHttpClient(response))
+
+  private def connector(httpClient: HttpClientV2): HipConnector =
     new HipConnector(
-      new ResponseHttpClient(response),
+      httpClient,
       baseUrl = "http://localhost",
       hipConfig = hipConfig
     )
@@ -111,8 +114,35 @@ class HipConnectorSpec extends AnyWordSpecLike with Matchers with ScalaFutures {
     }
   }
 
+  "getBikExceptions" should {
+    "call the HIP endpoint with the employment sequence number as a query parameter" in {
+      val body = Json.obj("exceptions" -> Json.arr())
+      val httpClient = new ResponseHttpClient(HttpResponse(200, Json.stringify(body)))
+
+      connector(httpClient)
+        .getBikExceptions("AA111111A", 2025, 1234561, CorrelationId("correlation-id"))
+        .futureValue shouldBe body
+
+      httpClient.requestedUrl.map(_.toString) shouldBe Some(
+        "http://localhost/hip/paye/employee/AA111111A/payrolled-benefits-in-kind/2025/exception?employmentSequenceNumber=1234561"
+      )
+    }
+
+    "map a 404 response to NotFoundException" in {
+      connector(HttpResponse(404, """{"code":"404","reason":"Not Found"}"""))
+        .getBikExceptions("AA111111A", 2025, 1234561, CorrelationId("correlation-id"))
+        .failed
+        .futureValue shouldBe a[NotFoundException]
+    }
+  }
+
   private class ResponseHttpClient(response: HttpResponse) extends HttpClientV2 {
-    override def get(url: URL)(implicit hc: HeaderCarrier): RequestBuilder = new ResponseRequestBuilder(response)
+    var requestedUrl: Option[URL] = None
+
+    override def get(url: URL)(implicit hc: HeaderCarrier): RequestBuilder = {
+      requestedUrl = Some(url)
+      new ResponseRequestBuilder(response)
+    }
     override def post(url: URL)(implicit hc: HeaderCarrier): RequestBuilder = new ResponseRequestBuilder(response)
     override def put(url: URL)(implicit hc: HeaderCarrier): RequestBuilder = new ResponseRequestBuilder(response)
     override def delete(url: URL)(implicit hc: HeaderCarrier): RequestBuilder = new ResponseRequestBuilder(response)
