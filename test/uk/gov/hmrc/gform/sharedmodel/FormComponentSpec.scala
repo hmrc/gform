@@ -53,7 +53,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -81,7 +81,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -110,7 +110,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -139,7 +139,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -169,7 +169,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Constant("Ahah")),
+        Text(ShortText.default, ScopedExpr.normal(Constant("Ahah"))),
         toSmartString("Registration number"),
         false,
         None,
@@ -199,7 +199,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Constant("Ahah")),
+        Text(ShortText.default, ScopedExpr.normal(Constant("Ahah"))),
         toSmartString("Registration number"),
         false,
         None,
@@ -226,7 +226,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -253,7 +253,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -279,7 +279,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -306,14 +306,15 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("textId"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Enter some text"),
         false,
         None,
         None,
         None,
         None,
-        mandatory = Mandatory(Contains(FormCtx(FormComponentId("otherFieldId")), Constant("1"))),
+        mandatory =
+          Mandatory(ScopedBooleanExpr.normal(Contains(FormCtx(FormComponentId("otherFieldId")), Constant("1")))),
         editable = true,
         submissible = true,
         derived = false,
@@ -354,7 +355,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -381,7 +382,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -409,7 +410,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -437,7 +438,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -536,7 +537,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -563,7 +564,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -670,7 +671,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("homeAddress"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Home"),
         false,
         None,
@@ -1420,7 +1421,7 @@ class FormComponentSpec extends Spec {
         false,
         None,
         None,
-        Some(IncludeIf(Equals(FormCtx(FormComponentId("info")), Constant("Hello")))),
+        Some(IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("info")), Constant("Hello"))))),
         None,
         Mandatory.True,
         false,
@@ -1453,7 +1454,7 @@ class FormComponentSpec extends Spec {
         None,
         None,
         None,
-        Some(ValidIf(Equals(FormCtx(FormComponentId("info")), Constant("Hello")))),
+        Some(ValidIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("info")), Constant("Hello"))))),
         Mandatory.True,
         false,
         false,
@@ -1628,7 +1629,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId("regNum"),
-        Text(ShortText.default, Value),
+        Text(ShortText.default, ScopedExpr.normal(Value)),
         toSmartString("Registration number"),
         false,
         None,
@@ -2031,7 +2032,7 @@ class FormComponentSpec extends Spec {
     fieldValue should beJsSuccess(
       FormComponent(
         FormComponentId(id),
-        Text(Lookup(Country, None), Value),
+        Text(Lookup(Country, None), ScopedExpr.normal(Value)),
         toSmartString(label),
         false,
         Some(toSmartString(helpText)),
@@ -2093,18 +2094,21 @@ class FormComponentSpec extends Spec {
               List(
                 SelectionCriteria(
                   CsvColumnName("PortType"),
-                  SelectionCriteriaExpr(FormCtx(FormComponentId("travelMethod")))
+                  SelectionCriteriaExpr(ScopedExpr.normal(FormCtx(FormComponentId("travelMethod"))))
                 ),
                 SelectionCriteria(CsvColumnName("Region"), SelectionCriteriaSimpleValue(List("2"))),
                 SelectionCriteria(CsvColumnName("PortId"), SelectionCriteriaSimpleValue(List("441", "442"))),
                 SelectionCriteria(
                   CsvColumnName("CountryCode"),
-                  SelectionCriteriaReference(FormCtx(FormComponentId("country")), CsvColumnName("CountryCode"))
+                  SelectionCriteriaReference(
+                    ScopedExpr.normal(FormCtx(FormComponentId("country"))),
+                    CsvColumnName("CountryCode")
+                  )
                 )
               )
             )
           ),
-          Value
+          ScopedExpr.normal(Value)
         ),
         toSmartString(label),
         false,

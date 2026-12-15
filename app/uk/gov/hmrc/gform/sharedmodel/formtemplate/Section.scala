@@ -17,6 +17,7 @@
 package uk.gov.hmrc.gform.sharedmodel.formtemplate
 
 import cats.data.NonEmptyList
+import play.api.libs.functional.syntax._
 import play.api.libs.json._
 import uk.gov.hmrc.gform.sharedmodel.SmartString
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.JsonUtils._
@@ -45,7 +46,7 @@ object Section {
     override def expandedFormComponents(): List[FormComponent] = page.expandedFormComponents
   }
 
-  final case class RepeatingPage(page: Page, repeats: Expr) extends Section {
+  final case class RepeatingPage(page: Page, repeats: ScopedExpr) extends Section {
     override def title(): SmartString = page.title
     override def expandedFormComponents(): List[FormComponent] = page.expandedFormComponents
   }
@@ -88,7 +89,7 @@ object Section {
   implicit val leafExprs: LeafExpr[Section] = (path: TemplatePath, t: Section) =>
     t match {
       case n: Section.NonRepeatingPage => LeafExpr(path, n.page)
-      case r: Section.RepeatingPage    => ExprWithPath(path, r.repeats) :: LeafExpr(path, r.page)
+      case r: Section.RepeatingPage    => ExprWithPath(path, r.repeats.expr) :: LeafExpr(path, r.page)
       case a: Section.AddToList =>
         LeafExpr(path + "title", a.title) ++
           LeafExpr(path + "caption", a.caption) ++
@@ -217,14 +218,24 @@ object EnrolmentSection {
   implicit val format: OFormat[EnrolmentSection] = Json.format[EnrolmentSection]
 }
 
-case class IdentifierRecipe(key: String, value: FormCtx)
+case class IdentifierRecipe(key: String, value: ScopedExpr)
 object IdentifierRecipe {
-  implicit val format: OFormat[IdentifierRecipe] = Json.format[IdentifierRecipe]
+  private val templateReads: Reads[IdentifierRecipe] = (
+    (JsPath \ "key").read[String] and
+      (JsPath \ "value").read(FormCtx.readsForTemplateJson)
+  )((key, value) => IdentifierRecipe(key, ScopedExpr.normal(value)))
+
+  implicit val format: OFormat[IdentifierRecipe] = OFormatWithTemplateReadFallback[IdentifierRecipe](templateReads)
 }
 
-case class VerifierRecipe(key: String, value: FormCtx)
+case class VerifierRecipe(key: String, value: ScopedExpr)
 object VerifierRecipe {
-  implicit val format: OFormat[VerifierRecipe] = Json.format[VerifierRecipe]
+  private val templateReads: Reads[VerifierRecipe] = (
+    (JsPath \ "key").read[String] and
+      (JsPath \ "value").read(FormCtx.readsForTemplateJson)
+  )((key, value) => VerifierRecipe(key, ScopedExpr.normal(value)))
+
+  implicit val format: OFormat[VerifierRecipe] = OFormatWithTemplateReadFallback[VerifierRecipe](templateReads)
 }
 
 final case class EnrolmentOutcomes(

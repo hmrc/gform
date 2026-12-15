@@ -17,7 +17,7 @@
 package uk.gov.hmrc.gform.formtemplate
 
 import cats.data.NonEmptyList
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ And, FormComponent, FormKind, FormTemplate, IncludeIf, MiniSummaryList, MiniSummaryListValue, MiniSummaryRow, Page, PageId, Section, TaskId, TaskSection }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ And, FormComponent, FormKind, FormTemplate, IncludeIf, MiniSummaryList, MiniSummaryListValue, MiniSummaryRow, Page, PageId, ScopedBooleanExpr, Section, TaskId, TaskSection }
 
 object MiniSummaryListHelper {
   def updateAllMslIncludeIfs(formTemplate: FormTemplate): FormTemplate = {
@@ -112,7 +112,7 @@ object MiniSummaryListHelper {
     formTemplate: FormTemplate
   ): Option[IncludeIf] = {
     def combineIncludeIf(a: IncludeIf, b: IncludeIf): IncludeIf =
-      new IncludeIf(And(a.booleanExpr, b.booleanExpr))
+      new IncludeIf(ScopedBooleanExpr.normal(And(a.booleanExpr.expr, b.booleanExpr.expr)))
 
     def handlePagesParentTask(pageIncludeIf: Option[IncludeIf], taskIncludeIf: Option[IncludeIf]): Option[IncludeIf] =
       (pageIncludeIf, taskIncludeIf) match {

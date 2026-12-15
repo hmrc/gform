@@ -45,7 +45,8 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
 
       val fullString = s"$${id0}$c1"
 
-      val expectedSmartString = SmartString(LocalisedString(Map(LangADT.En -> s"{0}$c1Escaped")), List(FormCtx("id0")))
+      val expectedSmartString =
+        SmartString(LocalisedString(Map(LangADT.En -> s"{0}$c1Escaped")), List(ScopedExpr.normal(FormCtx("id0"))))
 
       verifyRead(
         expectedSmartString,
@@ -61,7 +62,8 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
 
       val fullString = s"$c1$${id0}"
 
-      val expectedSmartString = SmartString(LocalisedString(Map(LangADT.En -> s"$c1Escaped{0}")), List(FormCtx("id0")))
+      val expectedSmartString =
+        SmartString(LocalisedString(Map(LangADT.En -> s"$c1Escaped{0}")), List(ScopedExpr.normal(FormCtx("id0"))))
 
       verifyRead(
         expectedSmartString,
@@ -83,7 +85,7 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
 
       val expectedSmartString = SmartString(
         LocalisedString(Map(LangADT.En -> s"$c1Escaped{0}$c2Escaped{1}$c3Escaped{2}")),
-        List(FormCtx("id0"), FormCtx("id2"), FormCtx("id1"))
+        List(ScopedExpr.normal(FormCtx("id0")), ScopedExpr.normal(FormCtx("id2")), ScopedExpr.normal(FormCtx("id1")))
       )
 
       verifyRead(
@@ -119,7 +121,10 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
       val interpolations = exprs.map(Expr.format.writes).map(_.toString).mkString(", ")
 
       verifyRead(
-        SmartString(LocalisedString(Map(LangADT.En -> cEnglishEscaped, LangADT.Cy -> cWelshEscaped)), exprs),
+        SmartString(
+          LocalisedString(Map(LangADT.En -> cEnglishEscaped, LangADT.Cy -> cWelshEscaped)),
+          exprs.map(ScopedExpr.normal)
+        ),
         s"""|{
             |  "en": "$cEnglish",
             |  "cy": "$cWelsh",
@@ -139,7 +144,14 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
       verifyRead(
         SmartString(
           LocalisedString(Map(LangADT.En -> s"{0}$cEnglishEscaped{1}{2}", LangADT.Cy -> s"{3}$cWelshEscaped{4}{5}")),
-          List(FormCtx("id0"), FormCtx("id1"), FormCtx("id2"), FormCtx("id1"), FormCtx("id0"), FormCtx("id2"))
+          List(
+            ScopedExpr.normal(FormCtx("id0")),
+            ScopedExpr.normal(FormCtx("id1")),
+            ScopedExpr.normal(FormCtx("id2")),
+            ScopedExpr.normal(FormCtx("id1")),
+            ScopedExpr.normal(FormCtx("id0")),
+            ScopedExpr.normal(FormCtx("id2"))
+          )
         ),
         s"""|{
             |  "en": "$${id0}$cEnglish$${id1}$${id2}",
@@ -154,7 +166,8 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
       val cEnglish = condition(english)
       val cWelsh = condition(welsh)
 
-      val smartString = SmartString(LocalisedString(Map(LangADT.En -> cEnglish, LangADT.Cy -> cWelsh)), exprs)
+      val smartString =
+        SmartString(LocalisedString(Map(LangADT.En -> cEnglish, LangADT.Cy -> cWelsh)), exprs.map(ScopedExpr.normal))
 
       verifyRoundTrip(smartString)
 
@@ -179,7 +192,7 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
     val expected: SmartString = SmartString.SmartStringCond(
       List(
         (
-          Contains(FormCtx("foo"), Constant("0")),
+          ScopedBooleanExpr.normal(Contains(FormCtx("foo"), Constant("0"))),
           SmartStringInternal(
             LocalisedString(
               Map(
@@ -187,7 +200,12 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
                 LangADT.Cy -> "Welshstart {2}   {3} welshend"
               )
             ),
-            List(FormCtx("var1"), FormCtx("var2"), FormCtx("var1"), FormCtx("var3"))
+            List(
+              ScopedExpr.normal(FormCtx("var1")),
+              ScopedExpr.normal(FormCtx("var2")),
+              ScopedExpr.normal(FormCtx("var1")),
+              ScopedExpr.normal(FormCtx("var3"))
+            )
           )
         )
       ),
@@ -198,7 +216,11 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
             LangADT.Cy -> "Can you pay {2} in full within 30 days?"
           )
         ),
-        List(IfElse(IsTrue, Constant("foo"), FormCtx("var1")), FormCtx("var3"), FormCtx("var4"))
+        List(
+          ScopedExpr.normal(IfElse(IsTrue, Constant("foo"), FormCtx("var1"))),
+          ScopedExpr.normal(FormCtx("var3")),
+          ScopedExpr.normal(FormCtx("var4"))
+        )
       )
     )
 
@@ -226,7 +248,11 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
             LangADT.Cy -> "Can you pay {2} in full within 30 days?"
           )
         ),
-        List(IfElse(IsTrue, Constant("foo"), FormCtx("var1")), FormCtx("var3"), FormCtx("var4"))
+        List(
+          ScopedExpr.normal(IfElse(IsTrue, Constant("foo"), FormCtx("var1"))),
+          ScopedExpr.normal(FormCtx("var3")),
+          ScopedExpr.normal(FormCtx("var4"))
+        )
       )
     )
 
@@ -254,7 +280,7 @@ class SmartStringSpec extends Spec with ScalaCheckDrivenPropertyChecks {
     val expected: SmartString = SmartString.SmartStringCond(
       List(
         (
-          Equals(Constant("1"), Constant("1")),
+          ScopedBooleanExpr.normal(Equals(Constant("1"), Constant("1"))),
           SmartStringInternal(LocalisedString(Map(LangADT.En -> "EN1", LangADT.Cy -> "CY1")), List())
         )
       ),

@@ -15,11 +15,13 @@
  */
 
 package uk.gov.hmrc.gform.sharedmodel.formtemplate.generators
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ScopedBooleanExpr }
 import org.scalacheck.Gen
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.RemoveItemIf
 
 trait RemoveItemIfGen {
-  def removeItemIfGen: Gen[RemoveItemIf] = BooleanExprGen.booleanExprGen().map(RemoveItemIf(_))
+  def removeItemIfGen: Gen[RemoveItemIf] =
+    BooleanExprGen.booleanExprGen().map(be => RemoveItemIf(ScopedBooleanExpr.normal(be)))
 }
 
 object RemoveItemIfGen extends RemoveItemIfGen

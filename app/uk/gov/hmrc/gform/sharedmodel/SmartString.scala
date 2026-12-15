@@ -20,7 +20,7 @@ import cats.instances.string._
 import cats.syntax.eq._
 import play.api.libs.json.{ Format, JsArray, JsError, JsObject, JsResult, JsString, JsSuccess, JsValue, Json, Reads }
 import uk.gov.hmrc.gform.core.parsers.ValueParser
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ BooleanExpr, Expr, ExprWithPath, LeafExpr, OFormatWithTemplateReadFallback, TemplatePath }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ BooleanExpr, Expr, ExprScope, ExprWithPath, LeafExpr, OFormatWithTemplateReadFallback, ScopedBooleanExpr, ScopedExpr, TemplatePath }
 import uk.gov.hmrc.gform.sharedmodel.booleanParser.booleanExprParser
 
 import scala.annotation.tailrec
@@ -50,24 +50,35 @@ sealed trait SmartString {
 
   def updateInterpolations(f: Expr => Expr): SmartString =
     fold[SmartString](ssb =>
-      SmartString.SmartStringBase(ssb.internal.copy(interpolations = ssb.internal.interpolations.map(f)))
+      SmartString.SmartStringBase(ssb.internal.copy(interpolations = ssb.internal.interpolations.map(_.map(f))))
     )(ssc =>
       SmartString.SmartStringCond(
-        ssc.ifConditions.map { case (b, ssi) => (b, ssi.copy(interpolations = ssi.interpolations.map(f))) },
-        ssc.elseCondition.copy(interpolations = ssc.elseCondition.interpolations.map(f))
+        ssc.ifConditions.map { case (b, ssi) => (b, ssi.copy(interpolations = ssi.interpolations.map(_.map(f)))) },
+        ssc.elseCondition.copy(interpolations = ssc.elseCondition.interpolations.map(_.map(f)))
       )
     )
+
+  def updateScope(scope: ExprScope): SmartString = {
+    def update(ssi: SmartStringInternal): SmartStringInternal =
+      ssi.copy(interpolations = ssi.interpolations.map(_.withScope(scope)))
+    fold[SmartString](ssb => SmartString.SmartStringBase(update(ssb.internal)))(ssc =>
+      SmartString.SmartStringCond(
+        ssc.ifConditions.map { case (b, ssi) => (b.withScope(scope), update(ssi)) },
+        update(ssc.elseCondition)
+      )
+    )
+  }
 
   def updateIncludeIfs(f: BooleanExpr => BooleanExpr): SmartString =
     fold[SmartString](identity)(ssc =>
       SmartString.SmartStringCond(
-        ssc.ifConditions.map { case (b, ssi) => (f(b), ssi) },
+        ssc.ifConditions.map { case (b, ssi) => (b.map(f), ssi) },
         ssc.elseCondition
       )
     )
 }
 
-case class SmartStringInternal(localised: LocalisedString, interpolations: List[Expr]) {
+case class SmartStringInternal(localised: LocalisedString, interpolations: List[ScopedExpr]) {
   def rawValue(implicit l: LangADT): String = localised.value(l)
   def replace(toReplace: String, replaceWith: String): SmartStringInternal =
     copy(localised = localised.replace(toReplace, replaceWith))
@@ -83,10 +94,12 @@ object SmartStringInternal {
 
 object SmartString {
   case class SmartStringBase(internal: SmartStringInternal) extends SmartString
-  case class SmartStringCond(ifConditions: List[(BooleanExpr, SmartStringInternal)], elseCondition: SmartStringInternal)
-      extends SmartString
+  case class SmartStringCond(
+    ifConditions: List[(ScopedBooleanExpr, SmartStringInternal)],
+    elseCondition: SmartStringInternal
+  ) extends SmartString
 
-  def apply(localised: LocalisedString, interpolations: List[Expr]): SmartString =
+  def apply(localised: LocalisedString, interpolations: List[ScopedExpr]): SmartString =
     SmartStringBase(SmartStringInternal(localised, interpolations))
 
   implicit val smartStringReads: Reads[SmartString] = new Reads[SmartString] {
@@ -141,24 +154,24 @@ object SmartString {
     }
   }
 
-  private def getBooleanExpr(jsObj: JsObject): JsResult[BooleanExpr] =
+  private def getBooleanExpr(jsObj: JsObject): JsResult[ScopedBooleanExpr] =
     (jsObj \ "includeIf").asOpt[JsString] match {
       case None =>
         JsError(
           s"IncludeIf is missing. (Only the last object in the array of SmartString objects doesn't have includeIf): $jsObj"
         )
-      case Some(includeIf) => booleanExprParser(includeIf)
+      case Some(includeIf) => booleanExprParser(includeIf).map(ScopedBooleanExpr.normal)
     }
 
   implicit val leafExprs: LeafExpr[SmartString] = (path: TemplatePath, t: SmartString) =>
     t match {
       case SmartStringBase(internal) =>
-        internal.interpolations.map(ExprWithPath(path, _))
+        internal.interpolations.map(i => ExprWithPath(path, i.expr))
       case SmartStringCond(ifConditions, elseCondition) =>
         val conditionExprs = ifConditions.flatMap { case (condition, smartString) =>
-          LeafExpr(path + "includeIf", condition) ++ smartString.interpolations.map(ExprWithPath(path, _))
+          LeafExpr(path + "includeIf", condition) ++ smartString.interpolations.map(i => ExprWithPath(path, i.expr))
         }
-        val elseExprs = elseCondition.interpolations.map(ExprWithPath(path, _))
+        val elseExprs = elseCondition.interpolations.map(i => ExprWithPath(path, i.expr))
         conditionExprs ++ elseExprs
     }
 }
@@ -169,11 +182,18 @@ object SmartStringTemplateReader {
 
   private def interpolationsFieldName = "interpolations"
 
-  private def extractInterpolations(s: String, initialInterpolations: List[Expr]): JsResult[(String, List[Expr])] = {
+  private def extractInterpolations(
+    s: String,
+    initialInterpolations: List[ScopedExpr]
+  ): JsResult[(String, List[ScopedExpr])] = {
     val pattern = """(?s)(.*?)(\$\{.*?\})(.*)""".r
 
     @tailrec
-    def recurse(processed: String, unprocessed: String, interpolations: List[Expr]): JsResult[(String, List[Expr])] =
+    def recurse(
+      processed: String,
+      unprocessed: String,
+      interpolations: List[ScopedExpr]
+    ): JsResult[(String, List[ScopedExpr])] =
       unprocessed match {
         case pattern(pre, exprWithParentheses, post) =>
           ValueParser.validateWithParser(exprWithParentheses, ValueParser.expr) match {
@@ -183,7 +203,7 @@ object SmartStringTemplateReader {
               )
             case Right(expr) =>
               val preEscaped = escape(pre)
-              recurse(s"$processed$preEscaped{${interpolations.size}}", post, expr :: interpolations)
+              recurse(s"$processed$preEscaped{${interpolations.size}}", post, ScopedExpr.normal(expr) :: interpolations)
           }
         case other =>
           val otherEscaped = escape(other)
@@ -203,7 +223,7 @@ object SmartStringTemplateReader {
     value
       .get(interpolationsFieldName)
       .map { a =>
-        Reads.of[List[Expr]].reads(a)
+        Reads.of[List[Expr]].reads(a).map(_.map(ScopedExpr.normal))
       }
       .getOrElse(JsSuccess(Nil))
 
@@ -221,7 +241,7 @@ object SmartStringTemplateReader {
 
   private def buildSmartStringFromLocalisedStringAndInterpolations(
     ls: LocalisedString,
-    interpolations: List[Expr]
+    interpolations: List[ScopedExpr]
   ): JsResult[SmartStringInternal] =
     buildSmartStringFromLocalisedStringWithPossibleExpressions(ls)
       .flatMap { ss =>

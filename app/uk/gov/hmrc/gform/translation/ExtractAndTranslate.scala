@@ -203,7 +203,7 @@ object ExtractAndTranslate {
       .fold(
         er => false,
         { s =>
-          val constants = s.interpolations.flatMap(_.constants)
+          val constants = s.interpolations.flatMap(_.expr.constants)
           val translatableConstants = constants.filter {
             case TranslatableConstant.NonTranslated(en) => hasTextRegex.matches(en.value)
             case TranslatableConstant.Translated(en, _) => false
@@ -265,7 +265,7 @@ object ExtractAndTranslate {
       .fold(
         _ => false,
         { s =>
-          val translatableConstants = s.interpolations.flatMap(_.constants).filter {
+          val translatableConstants = s.interpolations.flatMap(_.expr.constants).filter {
             case TranslatableConstant.NonTranslated(en) => !numberRegex.matches(en.value)
             case TranslatableConstant.Translated(en, _) => false
           }

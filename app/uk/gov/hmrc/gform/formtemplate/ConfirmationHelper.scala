@@ -18,7 +18,7 @@ package uk.gov.hmrc.gform.formtemplate
 
 import cats.Order
 import cats.data.NonEmptyList
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ Confirmation, Expr, FormComponentId, FormCtx, FormKind, FormTemplate, IsPostcodeLookup, Page, Section }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ Confirmation, FormComponentId, FormCtx, FormKind, FormTemplate, IsPostcodeLookup, Page, ScopedExpr, Section }
 
 /* 1. Assuming that "importerUkAddress" is postcodeLookup component modify
  *
@@ -110,10 +110,11 @@ class ConfirmationHelper(formTemplate: FormTemplate) {
       case Some(fieldsConfirmedAll) =>
         val (fieldsConfirmed, postcodeLookups) = groupPostcodeLookups(fieldsConfirmedAll)
 
-        val expressionsConfirmed: Option[NonEmptyList[Expr]] = NonEmptyList.fromList(postcodeLookups) match {
+        val expressionsConfirmed: Option[NonEmptyList[ScopedExpr]] = NonEmptyList.fromList(postcodeLookups) match {
           case None => confirmation.expressionsConfirmed
           case Some(postcodeLookupsNel) =>
-            val newExprs: NonEmptyList[Expr] = postcodeLookupsNel.map(formComponentId => FormCtx(formComponentId))
+            val newExprs: NonEmptyList[ScopedExpr] =
+              postcodeLookupsNel.map(formComponentId => ScopedExpr.normal(FormCtx(formComponentId)))
             Some(confirmation.expressionsConfirmed.fold(newExprs) { exprs =>
               // Add postcodeLookup as expression to confirm only if it already doesn't exist
               NonEmptyList.fromList(newExprs.filter(expr => !exprs.toList.contains(expr))) match {
@@ -133,8 +134,9 @@ class ConfirmationHelper(formTemplate: FormTemplate) {
     confirmation.expressionsConfirmed match {
       case None => confirmation
       case Some(exprsConfirmed) =>
-        val fieldsFromExpressions: List[FormComponentId] = exprsConfirmed.toList.collect { case FormCtx(fcId) =>
-          fcId
+        val fieldsFromExpressions: List[FormComponentId] = exprsConfirmed.toList.collect {
+          case ScopedExpr(FormCtx(fcId), _) =>
+            fcId
         }
 
         val fieldsConfirmed: Option[NonEmptyList[FormComponentId]] = confirmation.fieldsConfirmed
@@ -143,8 +145,8 @@ class ConfirmationHelper(formTemplate: FormTemplate) {
           .map(_.distinct(Order.by((fcId: FormComponentId) => fcId.value)))
 
         val filteredExprs = exprsConfirmed.toList.filter {
-          case FormCtx(_) => false
-          case _          => true
+          case ScopedExpr(FormCtx(_), _) => false
+          case _                         => true
         }
 
         val expressionsConfirmed = NonEmptyList.fromList(filteredExprs)

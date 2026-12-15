@@ -73,7 +73,7 @@ class PopulateAtlFormTemplateValidator(private val formTemplate: FormTemplate) {
           val expressions = populateAtl.mapping.values
 
           val dataRetrieveCtx = expressions.flatMap { expr =>
-            ExprWithPath(TemplatePath.leaf, expr).referenceInfos.collect {
+            ExprWithPath(TemplatePath.leaf, expr.expr).referenceInfos.collect {
               case ReferenceInfo.DataRetrieveCtxExpr(_, dataRetrieveCtx) if dataRetrieveCtx.id == dataRetrieve.id =>
                 dataRetrieveCtx
             }

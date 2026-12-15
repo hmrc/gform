@@ -15,11 +15,13 @@
  */
 
 package uk.gov.hmrc.gform.sharedmodel.formtemplate.generators
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ScopedBooleanExpr }
 import org.scalacheck.Gen
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.IncludeIf
 
 trait IncludeIfGen {
-  def includeIfGen: Gen[IncludeIf] = BooleanExprGen.booleanExprGen().map(IncludeIf(_))
+  def includeIfGen: Gen[IncludeIf] =
+    BooleanExprGen.booleanExprGen().map(be => IncludeIf(ScopedBooleanExpr.normal(be)))
 }
 
 object IncludeIfGen extends IncludeIfGen

@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.gform.sharedmodel
 
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ScopedExpr }
 import cats.data.NonEmptyList
 import uk.gov.hmrc.gform.Helpers._
 import uk.gov.hmrc.gform.config.FileInfoConfig
@@ -45,7 +46,7 @@ trait ExampleAuthConfig extends DestinationGen {
     DestinationId("TestHmrcDmsId"),
     Dms,
     "TestHmrcDmsFormId",
-    Constant("TestHmrcDmsCustomerId"),
+    ScopedExpr.normal(Constant("TestHmrcDmsCustomerId")),
     "TestHmrcDmsClassificationType",
     "TestHmrcDmsBusinessArea",
     DestinationIncludeIf.HandlebarValue(true.toString),
@@ -70,7 +71,7 @@ trait ExampleAuthConfig extends DestinationGen {
     true,
     FormId("TestHmrcDmsFormId"),
     "1",
-    Constant("TestTaxpayerId"),
+    ScopedExpr.normal(Constant("TestTaxpayerId")),
     "TestRegime",
     true,
     false,
@@ -86,7 +87,7 @@ trait ExampleAuthConfig extends DestinationGen {
   private def buildFormComponent(name: String, expr: Expr) =
     FormComponent(
       FormComponentId(name),
-      Text(ShortText.default, expr),
+      Text(ShortText.default, ScopedExpr.normal(expr)),
       toSmartString(name),
       false,
       None,
@@ -230,7 +231,7 @@ trait ExampleFieldValue { dependecies: ExampleFieldId =>
   def `fieldValue - firstName` =
     FormComponent(
       `fieldId - firstName`,
-      Text(ShortText.default, Constant("any text")),
+      Text(ShortText.default, ScopedExpr.normal(Constant("any text"))),
       toSmartString("First Name"),
       false,
       None,
@@ -249,7 +250,7 @@ trait ExampleFieldValue { dependecies: ExampleFieldId =>
   def `fieldValue - surname` =
     FormComponent(
       `fieldId - surname`,
-      Text(ShortText.default, Constant("any text")),
+      Text(ShortText.default, ScopedExpr.normal(Constant("any text"))),
       toSmartString("Last Name"),
       false,
       None,
@@ -268,7 +269,7 @@ trait ExampleFieldValue { dependecies: ExampleFieldId =>
   def `fieldValue - iptRegNum` =
     FormComponent(
       `fieldId - iptRegNum`,
-      Text(ShortText.default, Constant("any text")),
+      Text(ShortText.default, ScopedExpr.normal(Constant("any text"))),
       toSmartString("Insurance Premium Tax (IPT) number"),
       false,
       None,
@@ -287,7 +288,7 @@ trait ExampleFieldValue { dependecies: ExampleFieldId =>
   def `fieldValue - businessName` =
     FormComponent(
       `fieldId - businessName`,
-      Text(ShortText.default, Constant("any text")),
+      Text(ShortText.default, ScopedExpr.normal(Constant("any text"))),
       toSmartString("Name of business"),
       false,
       None,
@@ -369,7 +370,7 @@ trait ExampleFieldValue { dependecies: ExampleFieldId =>
   def `fieldValue - number` =
     FormComponent(
       `fieldId - number`,
-      Text(Number(), Value),
+      Text(Number(), ScopedExpr.normal(Value)),
       toSmartString("sample label"),
       false,
       None,
@@ -444,7 +445,7 @@ trait ExampleSection { dependecies: ExampleFieldId with ExampleFieldValue =>
         None,
         None
       ),
-      repeats = FormCtx(`fieldId - firstName`)
+      repeats = ScopedExpr.normal(FormCtx(`fieldId - firstName`))
     )
 
   def `section - group` =
@@ -474,8 +475,8 @@ trait ExampleFormTemplate {
   def emailParameters =
     Some(
       NonEmptyList.of(
-        EmailParameter("fullName", FormCtx(FormComponentId("directorFullName"))),
-        EmailParameter("email", FormCtx(FormComponentId("directorEmail")))
+        EmailParameter("fullName", ScopedExpr.normal(FormCtx(FormComponentId("directorFullName")))),
+        EmailParameter("email", ScopedExpr.normal(FormCtx(FormComponentId("directorEmail"))))
       )
     )
 

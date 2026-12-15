@@ -19,7 +19,7 @@ package uk.gov.hmrc.gform.sharedmodel.formtemplate
 import play.api.libs.json.{ JsError, JsString, JsSuccess, OFormat, Reads }
 import uk.gov.hmrc.gform.core.parsers.ValueParser
 
-final case class CustomSubmissionRef(expr: Expr) extends AnyVal
+final case class CustomSubmissionRef(expr: ScopedExpr) extends AnyVal
 
 object CustomSubmissionRef {
 
@@ -27,7 +27,7 @@ object CustomSubmissionRef {
     case JsString(expression) =>
       ValueParser.validateWithParser(expression, ValueParser.expr) match {
         case Left(unexpectedState) => JsError("Invalid 'CustomSubmissionRef'.: " + unexpectedState.error)
-        case Right(expr)           => JsSuccess(CustomSubmissionRef(expr))
+        case Right(expr)           => JsSuccess(CustomSubmissionRef(ScopedExpr.normal(expr)))
       }
     case invalid => JsError("Invalid 'CustomSubmissionRef'. Expected json string, got: " + invalid)
   }
@@ -35,6 +35,6 @@ object CustomSubmissionRef {
 
   implicit val leafExprs: LeafExpr[CustomSubmissionRef] = (path: TemplatePath, t: CustomSubmissionRef) =>
     t match {
-      case r: CustomSubmissionRef => LeafExpr(path, r.expr)
+      case r: CustomSubmissionRef => LeafExpr(path, r.expr.expr)
     }
 }

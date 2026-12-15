@@ -190,7 +190,10 @@ class AuthConfigSpec extends Spec with ScalaCheckDrivenPropertyChecks {
                 None,
                 List.empty,
                 NonEmptyList.of(
-                  IdentifierRecipe("EtmpRegistrationNumber", FormCtx(FormComponentId("eeittReferenceNumber")))
+                  IdentifierRecipe(
+                    "EtmpRegistrationNumber",
+                    ScopedExpr.normal(FormCtx(FormComponentId("eeittReferenceNumber")))
+                  )
                 ),
                 List.empty,
                 None
@@ -263,7 +266,10 @@ class AuthConfigSpec extends Spec with ScalaCheckDrivenPropertyChecks {
                 None,
                 List.empty,
                 NonEmptyList.of(
-                  IdentifierRecipe("EtmpRegistrationNumber", FormCtx(FormComponentId("eeittReferenceNumber")))
+                  IdentifierRecipe(
+                    "EtmpRegistrationNumber",
+                    ScopedExpr.normal(FormCtx(FormComponentId("eeittReferenceNumber")))
+                  )
                 ),
                 List.empty,
                 Some(toSmartString("Save"))

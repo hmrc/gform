@@ -53,10 +53,14 @@ class RewriterSpec extends FunSuite with FormTemplateSupport with RewriterSuppor
     val fcText = mkFormComponent("b", Value)
 
     val fcTextWithIncludeIf =
-      fcText.copy(includeIf = Some(IncludeIf(Equals(FormCtx(FormComponentId("a")), Constant("1")))))
+      fcText.copy(includeIf =
+        Some(IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("a")), Constant("1")))))
+      )
 
     val fcTextExpected =
-      fcText.copy(includeIf = Some(IncludeIf(Contains(FormCtx(FormComponentId("a")), Constant("1")))))
+      fcText.copy(includeIf =
+        Some(IncludeIf(ScopedBooleanExpr.normal(Contains(FormCtx(FormComponentId("a")), Constant("1")))))
+      )
 
     val sections = List(
       mkSectionNonRepeatingPage(fcChoice),
@@ -80,7 +84,7 @@ class RewriterSpec extends FunSuite with FormTemplateSupport with RewriterSuppor
       Choice(YesNo, yesNoLocalisedStrings, Horizontal, Nil, None, None, divider, None, None, false, false, None)
     val section = mkSectionNonRepeatingPage(mkFormComponent("a", choice, false))
     val validator = PageValidator(
-      ValidIf(Equals(fcA, Constant("1"))),
+      ValidIf(ScopedBooleanExpr.normal(Equals(fcA, Constant("1")))),
       NonEmptyList.of(FormComponentId("a"), FormComponentId("b")),
       toSmartString("Aria label"),
       toSmartString("Check both answers")
@@ -94,7 +98,9 @@ class RewriterSpec extends FunSuite with FormTemplateSupport with RewriterSuppor
     val template = mkFormTemplate(List(withValidator))
     val expected = withValidator.copy(page =
       withValidator.page.copy(validators =
-        Some(NonEmptyList.one(validator.copy(validIf = ValidIf(Contains(fcA, Constant("1"))))))
+        Some(
+          NonEmptyList.one(validator.copy(validIf = ValidIf(ScopedBooleanExpr.normal(Contains(fcA, Constant("1"))))))
+        )
       )
     )
 
@@ -151,7 +157,7 @@ class RewriterSpec extends FunSuite with FormTemplateSupport with RewriterSuppor
       val label =
         SmartString(
           LocalisedString(Map(LangADT.En -> "{0}")),
-          List(ifElse)
+          List(ScopedExpr.normal(ifElse))
         )
 
       val fcText = fcTextGenesis.copy(label = label)
@@ -322,12 +328,12 @@ class RewriterSpec extends FunSuite with FormTemplateSupport with RewriterSuppor
     )
 
     val falseExpr = Equals(Constant("0"), Constant("1"))
-    val falseIncludeIf = Some(IncludeIf(falseExpr))
-    val falseValidIf = Some(ValidIf(falseExpr))
+    val falseIncludeIf = Some(IncludeIf(ScopedBooleanExpr.normal(falseExpr)))
+    val falseValidIf = Some(ValidIf(ScopedBooleanExpr.normal(falseExpr)))
     val redirects = Some(
       NonEmptyList(
         RedirectCtx(
-          IncludeIf(IsTrue),
+          IncludeIf(ScopedBooleanExpr.normal(IsTrue)),
           SmartString(localised = LocalisedString(m = Map(LangADT.En -> "http://so.me/url")), Nil)
         ),
         Nil
@@ -339,12 +345,12 @@ class RewriterSpec extends FunSuite with FormTemplateSupport with RewriterSuppor
       title = pageTitle1,
       fields = List(mkFormComponent("fc1", FileUpload(None, None), editable = true).copy(mandatory = Mandatory.True)),
       includeIf = falseIncludeIf,
-      continueIf = Some(ContinueIf(IsFalse)),
+      continueIf = Some(ContinueIf(ScopedBooleanExpr.normal(IsFalse))),
       redirects = redirects
     )
 
     val pageValidator = PageValidator(
-      ValidIf(Equals(FormCtx(FormComponentId("fc2")), Constant("1"))),
+      ValidIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fc2")), Constant("1")))),
       NonEmptyList.of(FormComponentId("fc2"), FormComponentId("fc2")),
       toSmartString("Aria label"),
       toSmartString("Check both answers")
@@ -391,9 +397,11 @@ class RewriterSpec extends FunSuite with FormTemplateSupport with RewriterSuppor
       assertEquals(secondPage.fields.head.includeIf, None)
       assertEquals(secondPage.fields.head.validIf, None)
       secondPage.validators.map(validators =>
-        validators.map(validator => assertEquals(validator.validIf, ValidIf(IsTrue)))
+        validators.map(validator => assertEquals(validator.validIf, ValidIf(ScopedBooleanExpr.normal(IsTrue))))
       )
-      secondPage.fields.head.validators.map(validator => assertEquals(validator.validIf, ValidIf(IsTrue)))
+      secondPage.fields.head.validators.map(validator =>
+        assertEquals(validator.validIf, ValidIf(ScopedBooleanExpr.normal(IsTrue)))
+      )
     })
   }
 }

@@ -36,40 +36,40 @@ import uk.gov.hmrc.gform.sharedmodel.notifier.NotifierPersonalisationFieldId
 import uk.gov.hmrc.gform.sharedmodel.sdes.SdesDestination
 
 sealed trait DestinationWithCustomerId extends Destination {
-  def customerId(): Expr
+  def customerId(): ScopedExpr
 }
 
 sealed trait DestinationWithCustomerCaseflow {
-  def customerId(): Expr
-  def caseId(): Option[Expr]
+  def customerId(): ScopedExpr
+  def caseId(): Option[ScopedExpr]
 }
 
 sealed trait DestinationWithTaxpayerId extends Destination {
-  def taxpayerId(): Expr
+  def taxpayerId(): ScopedExpr
 }
 
 sealed trait DestinationWithPaymentReference extends Destination {
-  def paymentReference: Expr
-  def nino: Option[Expr]
-  def utr: Option[Expr]
-  def postalCode: Option[Expr]
+  def paymentReference: ScopedExpr
+  def nino: Option[ScopedExpr]
+  def utr: Option[ScopedExpr]
+  def postalCode: Option[ScopedExpr]
 }
 
 sealed trait DestinationWithPegaCaseId extends Destination {
-  def caseId: Expr
+  def caseId: ScopedExpr
 }
 
 sealed trait DestinationWithNiRefundClaimBankDetails extends Destination {
-  def bankAccountName: Expr
-  def sortCode: Expr
-  def accountNumber: Expr
-  def rollNumber: Option[Expr]
-  def refundClaimReference: Expr
-  def nino: Expr
+  def bankAccountName: ScopedExpr
+  def sortCode: ScopedExpr
+  def accountNumber: ScopedExpr
+  def rollNumber: Option[ScopedExpr]
+  def refundClaimReference: ScopedExpr
+  def nino: ScopedExpr
 }
 
 sealed trait DestinationWithNrsOrchestrator extends Destination {
-  def searchKeys: Map[String, Expr]
+  def searchKeys: Map[String, ScopedExpr]
 }
 
 sealed trait DestinationIncludeIf extends Product with Serializable
@@ -81,7 +81,7 @@ object DestinationIncludeIf {
   private val templateReads: Reads[DestinationIncludeIf] = Reads {
     case JsString(exprAsStr) =>
       BooleanExprParser.validate(exprAsStr) fold (_ => JsSuccess(HandlebarValue(exprAsStr)), expr =>
-        JsSuccess(IncludeIfValue(IncludeIf(expr))))
+        JsSuccess(IncludeIfValue(IncludeIf(ScopedBooleanExpr.normal(expr)))))
     case JsNull => JsSuccess(HandlebarValue(true.toString))
     case _      => JsError("Unsupported includeIf expression in destination")
   }
@@ -106,7 +106,7 @@ object Destination {
     id: DestinationId,
     routing: SdesDestination,
     dmsFormId: String,
-    customerId: Expr,
+    customerId: ScopedExpr,
     classificationType: String,
     businessArea: String,
     includeIf: DestinationIncludeIf,
@@ -121,7 +121,7 @@ object Destination {
     roboticsAsAttachment: Option[Boolean],
     includeAttachmentNames: Option[Boolean],
     submissionPrefix: Option[String],
-    caseId: Option[Expr]
+    caseId: Option[ScopedExpr]
   ) extends Destination with DestinationWithCustomerCaseflow {
     def roboticsFileName(fileNamePrefix: String, roboticsFileExtension: String): String =
       if (roboticsAsAttachment.getOrElse(false)) {
@@ -142,7 +142,7 @@ object Destination {
     failOnError: Boolean,
     formId: FormId,
     version: String,
-    taxpayerId: Expr,
+    taxpayerId: ScopedExpr,
     regime: String,
     includeSessionInfo: Boolean,
     handlebarPayload: Boolean,
@@ -160,10 +160,10 @@ object Destination {
     includeIf: DestinationIncludeIf,
     failOnError: Boolean,
     formId: FormId,
-    paymentReference: Expr,
-    nino: Option[Expr],
-    utr: Option[Expr],
-    postalCode: Option[Expr]
+    paymentReference: ScopedExpr,
+    nino: Option[ScopedExpr],
+    utr: Option[ScopedExpr],
+    postalCode: Option[ScopedExpr]
   ) extends Destination with DestinationWithPaymentReference
 
   case class HandlebarsHttpApi(
@@ -178,7 +178,7 @@ object Destination {
     multiRequestPayload: Boolean,
     convertSingleQuotes: Option[Boolean],
     credential: Option[AuthorizationName],
-    httpHeaders: Map[String, Expr],
+    httpHeaders: Map[String, ScopedExpr],
     validateHandlebarPayload: Boolean,
     jsonSchemaName: Option[String],
     jsonSchema: Option[JsValue]
@@ -195,7 +195,7 @@ object Destination {
     failOnError: Boolean,
     convertSingleQuotes: Option[Boolean],
     credential: Option[AuthorizationName],
-    httpHeaders: Map[String, Expr],
+    httpHeaders: Map[String, ScopedExpr],
     validateHandlebarPayload: Boolean,
     jsonSchemaName: Option[String],
     jsonSchema: Option[JsValue]
@@ -216,7 +216,7 @@ object Destination {
   case class SubmissionConsolidator(
     id: DestinationId,
     projectId: ProjectId,
-    customerId: Expr,
+    customerId: ScopedExpr,
     formData: Option[String],
     includeIf: DestinationIncludeIf,
     failOnError: Boolean
@@ -239,19 +239,19 @@ object Destination {
     id: DestinationId,
     includeIf: DestinationIncludeIf,
     failOnError: Boolean,
-    caseId: Expr
+    caseId: ScopedExpr
   ) extends Destination with DestinationWithPegaCaseId
 
   case class NiRefundClaimApi(
     id: DestinationId,
     includeIf: DestinationIncludeIf,
     failOnError: Boolean,
-    bankAccountName: Expr,
-    sortCode: Expr,
-    accountNumber: Expr,
-    rollNumber: Option[Expr],
-    refundClaimReference: Expr,
-    nino: Expr
+    bankAccountName: ScopedExpr,
+    sortCode: ScopedExpr,
+    accountNumber: ScopedExpr,
+    rollNumber: Option[ScopedExpr],
+    refundClaimReference: ScopedExpr,
+    nino: ScopedExpr
   ) extends Destination with DestinationWithNiRefundClaimBankDetails
 
   case class NRSOrchestrator(
@@ -260,7 +260,7 @@ object Destination {
     failOnError: Boolean,
     businessId: BusinessId,
     notableEvent: String,
-    searchKeys: Map[String, Expr]
+    searchKeys: Map[String, ScopedExpr]
   ) extends DestinationWithNrsOrchestrator
 
   val typeDiscriminatorFieldName: String = "type"
@@ -302,31 +302,31 @@ object Destination {
 
   implicit val leafExprs: LeafExpr[Destination] = (path: TemplatePath, t: Destination) =>
     t match {
-      case d: DestinationWithCustomerId => List(ExprWithPath(path + "customerId", d.customerId()))
+      case d: DestinationWithCustomerId => List(ExprWithPath(path + "customerId", d.customerId().expr))
       case d: DestinationWithCustomerCaseflow =>
-        List(ExprWithPath(path + "customerId", d.customerId())) ++
+        List(ExprWithPath(path + "customerId", d.customerId().expr)) ++
           List(
-            d.caseId().map(c => ExprWithPath(path + "caseId", c)).toList
+            d.caseId().map(c => ExprWithPath(path + "caseId", c.expr)).toList
           ).flatten
       case d: DestinationWithPaymentReference =>
-        List(ExprWithPath(path + "paymentReference", d.paymentReference)) ++
+        List(ExprWithPath(path + "paymentReference", d.paymentReference.expr)) ++
           List(
-            d.nino.map(n => ExprWithPath(path + "nino", n)).toList,
-            d.utr.map(u => ExprWithPath(path + "utr", u)).toList,
-            d.postalCode.map(pc => ExprWithPath(path + "postalCode", pc)).toList
+            d.nino.map(n => ExprWithPath(path + "nino", n.expr)).toList,
+            d.utr.map(u => ExprWithPath(path + "utr", u.expr)).toList,
+            d.postalCode.map(pc => ExprWithPath(path + "postalCode", pc.expr)).toList
           ).flatten
-      case d: DestinationWithPegaCaseId => List(ExprWithPath(path + "caseId", d.caseId))
+      case d: DestinationWithPegaCaseId => List(ExprWithPath(path + "caseId", d.caseId.expr))
       case d: Destination.HandlebarsHttpApi =>
         d.httpHeaders.toList.map { case (name, expr) =>
-          ExprWithPath(path + "httpHeaders" + name, expr)
+          ExprWithPath(path + "httpHeaders" + name, expr.expr)
         }
       case d: Destination.AsyncHandlebarsHttpApi =>
         d.httpHeaders.toList.map { case (name, expr) =>
-          ExprWithPath(path + "httpHeaders" + name, expr)
+          ExprWithPath(path + "httpHeaders" + name, expr.expr)
         }
       case d: DestinationWithNrsOrchestrator =>
         d.searchKeys.toList.map { case (searchKey, expr) =>
-          ExprWithPath(path + "searchKeys" + searchKey, expr)
+          ExprWithPath(path + "searchKeys" + searchKey, expr.expr)
         }
       case _ => Nil
     }
@@ -606,8 +606,9 @@ case class UploadableHandlebarsHttpApiDestination(
 
 object UploadableHandlebarsHttpApiDestination {
   private implicit val httpHeaderReads: Reads[TextExpression] = Reads {
-    case JsString(value) if !value.trim.startsWith("${") => JsSuccess(TextExpression(Constant(value)))
-    case expression                                      => TextExpression.format.reads(expression)
+    case JsString(value) if !value.trim.startsWith("${") =>
+      JsSuccess(TextExpression(ScopedExpr.normal(Constant(value))))
+    case expression => TextExpression.format.reads(expression)
   }
 
   private val uploadableReads = derived.reads[UploadableHandlebarsHttpApiDestination]()

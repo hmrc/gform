@@ -16,12 +16,13 @@
 
 package uk.gov.hmrc.gform.sharedmodel.formtemplate.generators
 
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ScopedBooleanExpr }
 import org.scalacheck.Gen
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ContinueIf, IsFalse, IsTrue }
 
 trait ContinueIfGen {
   def continueIfGen: Gen[ContinueIf] =
-    Gen.oneOf(IsTrue, IsFalse).map(ContinueIf(_))
+    Gen.oneOf(IsTrue, IsFalse).map(be => ContinueIf(ScopedBooleanExpr.normal(be)))
 }
 
 object ContinueIfGen extends ContinueIfGen

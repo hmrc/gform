@@ -39,7 +39,7 @@ class SubstituteExpressionsSuite extends FunSuite with FormTemplateSupport {
 
   def smartStringWithExpr(expr: Expr) = SmartString(
     LocalisedString(Map(LangADT.En -> "stringEn", LangADT.Cy -> "stringCy")),
-    List(expr)
+    List(ScopedExpr.normal(expr))
   )
 
   def sectionWithSmartString(smartString: SmartString) = mkSectionNonRepeatingPage(
@@ -89,9 +89,9 @@ class SubstituteExpressionsSuite extends FunSuite with FormTemplateSupport {
       convertSingleQuotes = None,
       credential = None,
       httpHeaders = Map(
-        "x-originator"         -> Constant("gForm"),
-        "x-target-application" -> FormCtx(FormComponentId("xTargetApplication")),
-        "correlationid"        -> Constant("{envelopeId}")
+        "x-originator"         -> ScopedExpr.normal(Constant("gForm")),
+        "x-target-application" -> ScopedExpr.normal(FormCtx(FormComponentId("xTargetApplication"))),
+        "correlationid"        -> ScopedExpr.normal(Constant("{envelopeId}"))
       ),
       validateHandlebarPayload = false,
       jsonSchemaName = None,
@@ -104,7 +104,7 @@ class SubstituteExpressionsSuite extends FunSuite with FormTemplateSupport {
     substituted match {
       case substitutedDestination: Destination.HandlebarsHttpApi =>
         assertEquals(
-          substitutedDestination.httpHeaders,
+          substitutedDestination.httpHeaders.view.mapValues(_.expr).toMap,
           Map(
             "x-originator"         -> Constant("gForm"),
             "x-target-application" -> Constant("RES1"),
@@ -153,9 +153,9 @@ class SubstituteExpressionsSuite extends FunSuite with FormTemplateSupport {
       val total = Add(FormCtx("first"), FormCtx("second"))
 
       assert(page.fields.forall(!_.notPII))
-      assertEquals(validator.validIf, ValidIf(GreaterThan(total, Constant("10"))))
+      assertEquals(validator.validIf, ValidIf(ScopedBooleanExpr.normal(GreaterThan(total, Constant("10")))))
       assertEquals(validator.fieldIds, NonEmptyList.of(FormComponentId("second"), FormComponentId("first")))
-      assertEquals(validator.errorMessage.internals.flatMap(_.interpolations), List(total))
+      assertEquals(validator.errorMessage.internals.flatMap(_.interpolations).map(_.expr), List(total))
       assertEquals(
         FormTemplateValidator.validateErrorMessageConstraints(
           substituted,
@@ -249,7 +249,7 @@ class SubstituteExpressionsSuite extends FunSuite with FormTemplateSupport {
             expectedTodayCtx,
             DateCtx(DateValueExpr(ExactDateExprValue(2014, 12, 31)))
           )
-          assertEquals(page.title.internals.flatMap(_.interpolations), expected)
+          assertEquals(page.title.internals.flatMap(_.interpolations).map(_.expr), expected)
         case unexpectedSection => fail(s"Unexpected Section $unexpectedSection")
       }
     }
@@ -303,7 +303,7 @@ class SubstituteExpressionsSuite extends FunSuite with FormTemplateSupport {
             expectedAdd,
             expectedAdd
           )
-          assertEquals(page.title.internals.flatMap(_.interpolations), expected)
+          assertEquals(page.title.internals.flatMap(_.interpolations).map(_.expr), expected)
         case unexpectedSection => fail(s"Unexpected Section $unexpectedSection")
       }
     }
@@ -387,7 +387,7 @@ class SubstituteExpressionsSuite extends FunSuite with FormTemplateSupport {
       }
 
       assertEquals(
-        optionSummaryValueInterpolation,
+        optionSummaryValueInterpolation.map(_.expr),
         Some[Expr](DataRetrieveCtx(DataRetrieveId("agencyInfo"), DataRetrieve.Attribute("agencyEmail")))
       )
     }

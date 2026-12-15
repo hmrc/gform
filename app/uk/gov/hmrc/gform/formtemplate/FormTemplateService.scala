@@ -155,7 +155,7 @@ class FormTemplateService(
                configModule.DestinationsServicesConfig()
              )(expressionsContext)
         formTemplateUpdated <- rewrite(formTemplateConfirmationsUpdated)
-      } yield formTemplateUpdated
+      } yield ExprScopeMarker.mark(formTemplateUpdated)
     }
 
     def substituteDestinations(formTemplate: FormTemplate) = {

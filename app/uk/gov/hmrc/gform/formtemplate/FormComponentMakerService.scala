@@ -144,10 +144,10 @@ object FormComponentMakerService {
   }
 
   final object HasTextExpression {
-    def unapply(valueExp: Option[ValueExpr]): Option[Expr] =
+    def unapply(valueExp: Option[ValueExpr]): Option[ScopedExpr] =
       valueExp match {
         case Some(TextExpression(expr)) => Some(expr)
-        case None                       => Some(Value)
+        case None                       => Some(ScopedExpr.normal(Value))
         case _                          => None
       }
   }

@@ -19,20 +19,20 @@ package uk.gov.hmrc.gform.sharedmodel.formtemplate
 import play.api.libs.json.{ Format, OFormat, Reads }
 import uk.gov.hmrc.gform.formtemplate.ExpressionId
 
-final case class ExpressionOutput(lookup: Map[ExpressionId, Expr])
+final case class ExpressionOutput(lookup: Map[ExpressionId, ScopedExpr])
 
 object ExpressionOutput extends JsonUtils {
 
   // We don't need real template Reads, because 'expressionsOutput' field is computed in post processing phase
   private val templateReads: Reads[ExpressionOutput] = implicitly[Reads[List[String]]].map { expressionIds =>
-    val expressionIdsMap: Map[ExpressionId, Expr] = expressionIds.map { element =>
-      ExpressionId(element) -> Constant("")
+    val expressionIdsMap: Map[ExpressionId, ScopedExpr] = expressionIds.map { element =>
+      ExpressionId(element) -> ScopedExpr.normal(Constant(""))
     }.toMap
     ExpressionOutput(expressionIdsMap)
   } //pure(ExpressionOutput(Map.empty))
 
-  implicit val mapReads: Format[Map[ExpressionId, Expr]] =
-    JsonUtils.formatMap[ExpressionId, Expr](ExpressionId.apply, _.id)
+  implicit val mapReads: Format[Map[ExpressionId, ScopedExpr]] =
+    JsonUtils.formatMap[ExpressionId, ScopedExpr](ExpressionId.apply, _.id)
 
   implicit val format: OFormat[ExpressionOutput] = OFormatWithTemplateReadFallback(templateReads)
 }

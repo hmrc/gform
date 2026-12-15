@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.gform.formtemplate
 
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ScopedBooleanExpr, ScopedExpr }
 import cats.data.NonEmptyList
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.prop.TableDrivenPropertyChecks
@@ -28,13 +29,13 @@ import uk.gov.hmrc.gform.sharedmodel.DataRetrieve.Attribute
 import uk.gov.hmrc.gform.sharedmodel._
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.InternalLink.PageLink
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.{ Destinations, PrintSection }
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ AnyDate, BulkUpload, BulletedList, CalendarDate, Checkbox, Choice, ChoicesAvailable, ChoicesSelected, ColumnType, Constant, CtUTR, DataRetrieveCtx, DataRetrieveDateCtx, DataRole, Date, DateAfter, DateBefore, DateCtx, DateExprWithOffset, DateFormCtxVar, DateFunction, DateProjection, DateValueExpr, DisplayAsEntered, Dynamic, Equals, Expr, ExprWithPath, FormComponent, FormComponentId, FormComponentValidator, FormCtx, FormStartDateExprValue, FormTemplate, GreaterThan, HideZeroDecimals, Horizontal, IfElse, IncludeIf, IndexOf, IndexOfDataRetrieveCtx, InformationMessage, Instruction, IsTrue, LeafExpr, LinkCtx, LookupColumn, Mandatory, Not, NumberedList, Offset, OffsetUnit, OffsetYMD, OptionData, OptionDataValue, Page, PageId, PostcodeLookup, Radio, SaUTR, Section, ShortText, SpreadsheetColumn, StandardInfo, SubjectForms, SummariseGroupAsGrid, TaxPeriodDate, TemplatePath, Text, TextArea, TextWithRestrictions, TodayDateExprValue, TypeAhead, UkVrn, ValidIf, Value, Vertical }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ AnyDate, BulkUpload, BulletedList, CalendarDate, Checkbox, Choice, ChoicesAvailable, ChoicesSelected, ColumnType, Constant, CtUTR, DataRetrieveCtx, DataRetrieveDateCtx, DataRole, Date, DateAfter, DateBefore, DateCtx, DateExprWithOffset, DateFormCtxVar, DateFunction, DateProjection, DateValueExpr, DisplayAsEntered, Dynamic, Equals, ExprWithPath, FormComponent, FormComponentId, FormComponentValidator, FormCtx, FormStartDateExprValue, FormTemplate, GreaterThan, HideZeroDecimals, Horizontal, IfElse, IncludeIf, IndexOf, IndexOfDataRetrieveCtx, InformationMessage, Instruction, IsTrue, LeafExpr, LinkCtx, LookupColumn, Mandatory, Not, NumberedList, Offset, OffsetUnit, OffsetYMD, OptionData, OptionDataValue, Page, PageId, PostcodeLookup, Radio, SaUTR, Section, ShortText, SpreadsheetColumn, StandardInfo, SubjectForms, SummariseGroupAsGrid, TaxPeriodDate, TemplatePath, Text, TextArea, TextWithRestrictions, TodayDateExprValue, TypeAhead, UkVrn, ValidIf, Value, Vertical }
 
 class FormTemplateValidatorSpec
     extends AnyWordSpecLike with Matchers with FormTemplateSupport with TableDrivenPropertyChecks {
 
   private val divider = toSmartString("or", "neu")
-  private val noDivider = SmartString(LocalisedString(Map()), List.empty[Expr])
+  private val noDivider = SmartString(LocalisedString(Map()), List.empty[ScopedExpr])
 
   "validateBulkUpload" should {
     def validateBulkUpload(columns: List[SpreadsheetColumn], fileSizeLimit: Option[Int] = None): ValidationResult =
@@ -114,7 +115,7 @@ class FormTemplateValidatorSpec
         NonEmptyList.fromList(
           groups.map(ids =>
             uk.gov.hmrc.gform.sharedmodel.formtemplate.PageValidator(
-              ValidIf(Equals(Constant("a"), Constant("b"))),
+              ValidIf(ScopedBooleanExpr.normal(Equals(Constant("a"), Constant("b")))),
               NonEmptyList.fromListUnsafe(ids.map(FormComponentId.apply)),
               toSmartString("Aria label"),
               toSmartString("Shared error")
@@ -144,7 +145,7 @@ class FormTemplateValidatorSpec
       val original = page(List(List("first", "second")))
       val validator = original.validators.get.head
       val duplicate = validator.copy(
-        validIf = ValidIf(IsTrue),
+        validIf = ValidIf(ScopedBooleanExpr.normal(IsTrue)),
         errorMessage = toSmartString("Another error")
       )
       FormTemplateValidator.validatePageValidators(
@@ -464,8 +465,8 @@ class FormTemplateValidatorSpec
             mkSectionNonRepeatingPage(
               name = "section1",
               formComponents = List(
-                mkFormComponent("vrn", Text(UkVrn, Value), editable = true),
-                mkFormComponent("firstName", Text(ShortText.default, Value), editable = true)
+                mkFormComponent("vrn", Text(UkVrn, ScopedExpr.normal(Value)), editable = true),
+                mkFormComponent("firstName", Text(ShortText.default, ScopedExpr.normal(Value)), editable = true)
               )
             ),
             mkSectionNonRepeatingPage(
@@ -477,7 +478,12 @@ class FormTemplateValidatorSpec
                     StandardInfo,
                     SmartString(
                       LocalisedString(Map(LangADT.En -> "{0}")),
-                      ValueParser.validateWithParser(expression, ValueParser.expr).toOption.toSeq.toList
+                      ValueParser
+                        .validateWithParser(expression, ValueParser.expr)
+                        .toOption
+                        .toSeq
+                        .toList
+                        .map(ScopedExpr.normal)
                     )
                   ),
                   true
@@ -522,9 +528,9 @@ class FormTemplateValidatorSpec
             mkSectionNonRepeatingPage(
               name = "section1",
               formComponents = List(
-                mkFormComponent("sautr", Text(SaUTR, Value), editable = true),
-                mkFormComponent("utr", Text(CtUTR, Value), editable = true),
-                mkFormComponent("firstName", Text(ShortText.default, Value), editable = true)
+                mkFormComponent("sautr", Text(SaUTR, ScopedExpr.normal(Value)), editable = true),
+                mkFormComponent("utr", Text(CtUTR, ScopedExpr.normal(Value)), editable = true),
+                mkFormComponent("firstName", Text(ShortText.default, ScopedExpr.normal(Value)), editable = true)
               )
             ),
             mkSectionNonRepeatingPage(
@@ -536,7 +542,12 @@ class FormTemplateValidatorSpec
                     StandardInfo,
                     SmartString(
                       LocalisedString(Map(LangADT.En -> "{0}")),
-                      ValueParser.validateWithParser(expression, ValueParser.expr).toOption.toSeq.toList
+                      ValueParser
+                        .validateWithParser(expression, ValueParser.expr)
+                        .toOption
+                        .toSeq
+                        .toList
+                        .map(ScopedExpr.normal)
                     )
                   ),
                   true
@@ -594,7 +605,12 @@ class FormTemplateValidatorSpec
                     StandardInfo,
                     SmartString(
                       LocalisedString(Map(LangADT.En -> "{0}")),
-                      ValueParser.validateWithParser(expression, ValueParser.expr).toOption.toSeq.toList
+                      ValueParser
+                        .validateWithParser(expression, ValueParser.expr)
+                        .toOption
+                        .toSeq
+                        .toList
+                        .map(ScopedExpr.normal)
                     )
                   ),
                   true
@@ -667,7 +683,12 @@ class FormTemplateValidatorSpec
                     StandardInfo,
                     SmartString(
                       LocalisedString(Map(LangADT.En -> "{0}")),
-                      ValueParser.validateWithParser(expression, ValueParser.expr).toOption.toSeq.toList
+                      ValueParser
+                        .validateWithParser(expression, ValueParser.expr)
+                        .toOption
+                        .toSeq
+                        .toList
+                        .map(ScopedExpr.normal)
                     )
                   ),
                   true
@@ -770,7 +791,7 @@ class FormTemplateValidatorSpec
                   "page2Comp1",
                   InformationMessage(
                     StandardInfo,
-                    SmartString(toLocalisedString("{0}"), List(LinkCtx(PageLink(PageId("page1")))))
+                    SmartString(toLocalisedString("{0}"), List(ScopedExpr.normal(LinkCtx(PageLink(PageId("page1"))))))
                   ),
                   false
                 )
@@ -793,7 +814,7 @@ class FormTemplateValidatorSpec
                   "page2Comp1",
                   InformationMessage(
                     StandardInfo,
-                    SmartString(toLocalisedString("{0}"), List(LinkCtx(PageLink(PageId("invalid")))))
+                    SmartString(toLocalisedString("{0}"), List(ScopedExpr.normal(LinkCtx(PageLink(PageId("invalid"))))))
                   ),
                   false
                 )
@@ -819,7 +840,10 @@ class FormTemplateValidatorSpec
                       "page2Comp1",
                       InformationMessage(
                         StandardInfo,
-                        SmartString(toLocalisedString("{0}"), List(LinkCtx(PageLink(PageId("invalid")))))
+                        SmartString(
+                          toLocalisedString("{0}"),
+                          List(ScopedExpr.normal(LinkCtx(PageLink(PageId("invalid")))))
+                        )
                       ),
                       false
                     )
@@ -901,7 +925,10 @@ class FormTemplateValidatorSpec
                   "page2Comp1",
                   InformationMessage(
                     StandardInfo,
-                    SmartString(toLocalisedString("{0}"), List(BulletedList(FormComponentId("dutyType"))))
+                    SmartString(
+                      toLocalisedString("{0}"),
+                      List(ScopedExpr.normal(BulletedList(FormComponentId("dutyType"))))
+                    )
                   ),
                   false
                 )
@@ -921,7 +948,10 @@ class FormTemplateValidatorSpec
                   "info",
                   InformationMessage(
                     StandardInfo,
-                    SmartString(toLocalisedString("{0}"), List(NumberedList(FormComponentId("dutyType"))))
+                    SmartString(
+                      toLocalisedString("{0}"),
+                      List(ScopedExpr.normal(NumberedList(FormComponentId("dutyType"))))
+                    )
                   ),
                   false
                 )
@@ -940,14 +970,17 @@ class FormTemplateValidatorSpec
               formComponents = List(
                 mkFormComponent(
                   "shortText",
-                  Text(ShortText(1, 10), Value),
+                  Text(ShortText(1, 10), ScopedExpr.normal(Value)),
                   false
                 ),
                 mkFormComponent(
                   "info",
                   InformationMessage(
                     StandardInfo,
-                    SmartString(toLocalisedString("{0}"), List(DisplayAsEntered(FormComponentId("shortText"))))
+                    SmartString(
+                      toLocalisedString("{0}"),
+                      List(ScopedExpr.normal(DisplayAsEntered(FormComponentId("shortText"))))
+                    )
                   ),
                   false
                 )
@@ -966,14 +999,17 @@ class FormTemplateValidatorSpec
               formComponents = List(
                 mkFormComponent(
                   "textArea",
-                  TextArea(TextWithRestrictions(0, 1000), Value, dataThreshold = None),
+                  TextArea(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value), dataThreshold = None),
                   false
                 ),
                 mkFormComponent(
                   "info",
                   InformationMessage(
                     StandardInfo,
-                    SmartString(toLocalisedString("{0}"), List(DisplayAsEntered(FormComponentId("textArea"))))
+                    SmartString(
+                      toLocalisedString("{0}"),
+                      List(ScopedExpr.normal(DisplayAsEntered(FormComponentId("textArea"))))
+                    )
                   ),
                   false
                 )
@@ -993,7 +1029,7 @@ class FormTemplateValidatorSpec
                   "expressionsField",
                   InformationMessage(
                     StandardInfo,
-                    SmartString(toLocalisedString("{0}"), List(FormCtx(FormComponentId("info"))))
+                    SmartString(toLocalisedString("{0}"), List(ScopedExpr.normal(FormCtx(FormComponentId("info")))))
                   ),
                   false
                 )
@@ -1015,7 +1051,7 @@ class FormTemplateValidatorSpec
                   "expressionsField",
                   InformationMessage(
                     StandardInfo,
-                    SmartString(toLocalisedString("{0}"), List(FormCtx(FormComponentId("table"))))
+                    SmartString(toLocalisedString("{0}"), List(ScopedExpr.normal(FormCtx(FormComponentId("table")))))
                   ),
                   false
                 )
@@ -1037,7 +1073,10 @@ class FormTemplateValidatorSpec
                   "expressionsField",
                   InformationMessage(
                     StandardInfo,
-                    SmartString(toLocalisedString("{0}"), List(FormCtx(FormComponentId("miniSummaryList"))))
+                    SmartString(
+                      toLocalisedString("{0}"),
+                      List(ScopedExpr.normal(FormCtx(FormComponentId("miniSummaryList"))))
+                    )
                   ),
                   false
                 )
@@ -1112,7 +1151,7 @@ class FormTemplateValidatorSpec
         ("errorMessage", "expectedResult"),
         (toSmartString("no references"), Valid),
         (
-          SmartString(toLocalisedString("{0}"), List(FormCtx(FormComponentId("fcId1")))),
+          SmartString(toLocalisedString("{0}"), List(ScopedExpr.normal(FormCtx(FormComponentId("fcId1"))))),
           Invalid("sections.fields.[id=fcId2].errorMessage contains PII fcId: fcId1")
         )
       )
@@ -1146,7 +1185,7 @@ class FormTemplateValidatorSpec
       val table = Table(
         ("errorMessage", "expectedResult"),
         (toSmartString("no references"), Valid),
-        (SmartString(toLocalisedString("{0}"), List(FormCtx(FormComponentId("fcId1")))), Valid)
+        (SmartString(toLocalisedString("{0}"), List(ScopedExpr.normal(FormCtx(FormComponentId("fcId1"))))), Valid)
       )
 
       forAll(table) { (errorMessage, expectedResult) =>
@@ -1177,13 +1216,13 @@ class FormTemplateValidatorSpec
 
       val table = Table(
         ("validator", "expectedResult"),
-        (FormComponentValidator(ValidIf(IsTrue), toSmartString("no references")), Valid),
+        (FormComponentValidator(ValidIf(ScopedBooleanExpr.normal(IsTrue)), toSmartString("no references")), Valid),
         (
           FormComponentValidator(
-            ValidIf(IsTrue),
+            ValidIf(ScopedBooleanExpr.normal(IsTrue)),
             SmartString(
               toLocalisedString("{0}"),
-              List(IfElse(IsTrue, FormCtx(FormComponentId("fcId1")), Constant("bar")))
+              List(ScopedExpr.normal(IfElse(IsTrue, FormCtx(FormComponentId("fcId1")), Constant("bar"))))
             )
           ),
           Invalid("sections.fields.[id=fcId2].validators.errorMessage contains PII fcId: fcId1")
@@ -1218,13 +1257,13 @@ class FormTemplateValidatorSpec
 
       val table = Table(
         ("validator", "expectedResult"),
-        (FormComponentValidator(ValidIf(IsTrue), toSmartString("no references")), Valid),
+        (FormComponentValidator(ValidIf(ScopedBooleanExpr.normal(IsTrue)), toSmartString("no references")), Valid),
         (
           FormComponentValidator(
-            ValidIf(IsTrue),
+            ValidIf(ScopedBooleanExpr.normal(IsTrue)),
             SmartString(
               toLocalisedString("{0}"),
-              List(IfElse(IsTrue, FormCtx(FormComponentId("fcId1")), Constant("bar")))
+              List(ScopedExpr.normal(IfElse(IsTrue, FormCtx(FormComponentId("fcId1")), Constant("bar"))))
             )
           ),
           Valid
@@ -1511,7 +1550,12 @@ class FormTemplateValidatorSpec
                     StandardInfo,
                     SmartString(
                       LocalisedString(Map(LangADT.En -> "{0}")),
-                      ValueParser.validateWithParser(expression, ValueParser.expr).toOption.toSeq.toList
+                      ValueParser
+                        .validateWithParser(expression, ValueParser.expr)
+                        .toOption
+                        .toSeq
+                        .toList
+                        .map(ScopedExpr.normal)
                     )
                   ),
                   true
@@ -1614,37 +1658,53 @@ class FormTemplateValidatorSpec
 
   "validatePagesToRevisit" should {
     "validate that pageIdsToDisplayOnChange exist and are forward references" in {
-      val comp1 = mkFormComponent("comp1", Text(ShortText.default, Value), editable = true)
+      val comp1 = mkFormComponent("comp1", Text(ShortText.default, ScopedExpr.normal(Value)), editable = true)
       val page1 = mkSectionNonRepeatingPage("Page 1", List(comp1), pageId = Some(PageId("page1id")))
 
-      val comp3 = mkFormComponent("comp3", Text(ShortText.default, Value), editable = true)
+      val comp3 = mkFormComponent("comp3", Text(ShortText.default, ScopedExpr.normal(Value)), editable = true)
       val page3 = mkSectionNonRepeatingPage("Page 3", List(comp3), pageId = Some(PageId("page3id")))
 
-      val comp4 = mkFormComponent("comp4", Text(ShortText.default, Value), editable = true)
+      val comp4 = mkFormComponent("comp4", Text(ShortText.default, ScopedExpr.normal(Value)), editable = true)
       val page4 = mkSectionNonRepeatingPage("Page 4", List(comp4), pageId = Some(PageId("page4id")))
 
       val table = Table(
         ("page2Component", "expectedResult"),
         (
-          mkFormComponent("comp2", Text(ShortText.default, Value), pagesToRevisit = List(PageId("pageNotFound"))),
+          mkFormComponent(
+            "comp2",
+            Text(ShortText.default, ScopedExpr.normal(Value)),
+            pagesToRevisit = List(PageId("pageNotFound"))
+          ),
           Invalid("Page with ID 'pageNotFound' not found in form template")
         ),
         (
-          mkFormComponent("comp2", Text(ShortText.default, Value), pagesToRevisit = List(PageId("page1id"))),
+          mkFormComponent(
+            "comp2",
+            Text(ShortText.default, ScopedExpr.normal(Value)),
+            pagesToRevisit = List(PageId("page1id"))
+          ),
           Invalid("Cannot revisit 'page1id' as it's an earlier page in form")
         ),
         (
-          mkFormComponent("comp2", Text(ShortText.default, Value), pagesToRevisit = List(PageId("page2id"))),
+          mkFormComponent(
+            "comp2",
+            Text(ShortText.default, ScopedExpr.normal(Value)),
+            pagesToRevisit = List(PageId("page2id"))
+          ),
           Invalid("Cannot revisit 'page2id' as self")
         ),
         (
-          mkFormComponent("comp2", Text(ShortText.default, Value), pagesToRevisit = List(PageId("page3id"))),
+          mkFormComponent(
+            "comp2",
+            Text(ShortText.default, ScopedExpr.normal(Value)),
+            pagesToRevisit = List(PageId("page3id"))
+          ),
           Valid
         ),
         (
           mkFormComponent(
             "comp2",
-            Text(ShortText.default, Value),
+            Text(ShortText.default, ScopedExpr.normal(Value)),
             pagesToRevisit = List(PageId("page3id"), PageId("page4id"))
           ),
           Valid
@@ -1880,9 +1940,11 @@ class FormTemplateValidatorSpec
               ),
               repeatsUntil = Option(
                 IncludeIf(
-                  Equals(
-                    ChoicesSelected(FormComponentId("choiceDrOptions")),
-                    ChoicesAvailable(FormComponentId("choiceDrOptions"), Some(false))
+                  ScopedBooleanExpr.normal(
+                    Equals(
+                      ChoicesSelected(FormComponentId("choiceDrOptions")),
+                      ChoicesAvailable(FormComponentId("choiceDrOptions"), Some(false))
+                    )
                   )
                 )
               )
@@ -1905,10 +1967,12 @@ class FormTemplateValidatorSpec
               ),
               repeatsWhile = Option(
                 IncludeIf(
-                  Not(
-                    Equals(
-                      ChoicesSelected(FormComponentId("choiceDrOptions")),
-                      ChoicesAvailable(FormComponentId("choiceDrOptions"), Some(false))
+                  ScopedBooleanExpr.normal(
+                    Not(
+                      Equals(
+                        ChoicesSelected(FormComponentId("choiceDrOptions")),
+                        ChoicesAvailable(FormComponentId("choiceDrOptions"), Some(false))
+                      )
                     )
                   )
                 )
@@ -2164,7 +2228,7 @@ class FormTemplateValidatorSpec
         (
           mkFormComponent(
             "fcId",
-            Text(ShortText.default, DataRetrieveCtx(drId, Attribute("accountExists"))),
+            Text(ShortText.default, ScopedExpr.normal(DataRetrieveCtx(drId, Attribute("accountExists")))),
             toSmartString("label")
           ),
           mkPersonalBankAccountExistenceDataRetrieve(drId.value, None, None),
@@ -2173,7 +2237,7 @@ class FormTemplateValidatorSpec
         (
           mkFormComponent(
             "fcId",
-            Text(ShortText.default, DataRetrieveCtx(drId, Attribute("failedCount"))),
+            Text(ShortText.default, ScopedExpr.normal(DataRetrieveCtx(drId, Attribute("failedCount")))),
             toSmartString("label")
           ),
           mkPersonalBankAccountExistenceDataRetrieve(drId.value, None, None),
@@ -2184,7 +2248,7 @@ class FormTemplateValidatorSpec
         (
           mkFormComponent(
             "fcId",
-            Text(ShortText.default, DataRetrieveCtx(drId, Attribute("failedCount"))),
+            Text(ShortText.default, ScopedExpr.normal(DataRetrieveCtx(drId, Attribute("failedCount")))),
             toSmartString("label")
           ),
           mkPersonalBankAccountExistenceDataRetrieve(drId.value, Some(3), Some(1440)),
@@ -2193,7 +2257,7 @@ class FormTemplateValidatorSpec
         (
           mkFormComponent(
             "fcId",
-            Text(ShortText.default, DataRetrieveCtx(drId, Attribute("somethingElse"))),
+            Text(ShortText.default, ScopedExpr.normal(DataRetrieveCtx(drId, Attribute("somethingElse")))),
             toSmartString("label")
           ),
           mkPersonalBankAccountExistenceDataRetrieve(drId.value, None, None),
@@ -2204,20 +2268,9 @@ class FormTemplateValidatorSpec
         (
           mkFormComponent(
             "fcId",
-            Text(ShortText.default, DataRetrieveCtx(DataRetrieveId("invalidDrId"), Attribute("somethingElse"))),
-            toSmartString("label")
-          ),
-          mkPersonalBankAccountExistenceDataRetrieve(drId.value, None, None),
-          Invalid(
-            "Data retrieve expression at path TemplatePath(sections.fields.[id=fcId].value) refers to non-existent id invalidDrId"
-          )
-        ),
-        (
-          mkFormComponent(
-            "fcId",
             Text(
               ShortText.default,
-              DateCtx(DataRetrieveDateCtx(DataRetrieveId("invalidDrId"), Attribute("startDate")))
+              ScopedExpr.normal(DataRetrieveCtx(DataRetrieveId("invalidDrId"), Attribute("somethingElse")))
             ),
             toSmartString("label")
           ),
@@ -2231,9 +2284,25 @@ class FormTemplateValidatorSpec
             "fcId",
             Text(
               ShortText.default,
-              IndexOfDataRetrieveCtx(
-                DataRetrieveCtx(DataRetrieveId("invalidDrId"), Attribute("somethingElse")),
-                Constant("1")
+              ScopedExpr.normal(DateCtx(DataRetrieveDateCtx(DataRetrieveId("invalidDrId"), Attribute("startDate"))))
+            ),
+            toSmartString("label")
+          ),
+          mkPersonalBankAccountExistenceDataRetrieve(drId.value, None, None),
+          Invalid(
+            "Data retrieve expression at path TemplatePath(sections.fields.[id=fcId].value) refers to non-existent id invalidDrId"
+          )
+        ),
+        (
+          mkFormComponent(
+            "fcId",
+            Text(
+              ShortText.default,
+              ScopedExpr.normal(
+                IndexOfDataRetrieveCtx(
+                  DataRetrieveCtx(DataRetrieveId("invalidDrId"), Attribute("somethingElse")),
+                  Constant("1")
+                )
               )
             ),
             toSmartString("label")
@@ -2248,13 +2317,15 @@ class FormTemplateValidatorSpec
             "fcId",
             Text(
               ShortText.default,
-              IfElse(
-                Equals(
-                  DataRetrieveCtx(DataRetrieveId("invalidDrId"), Attribute("somethingElse")),
-                  Constant("yes")
-                ),
-                Constant("YES"),
-                Constant("NO")
+              ScopedExpr.normal(
+                IfElse(
+                  Equals(
+                    DataRetrieveCtx(DataRetrieveId("invalidDrId"), Attribute("somethingElse")),
+                    Constant("yes")
+                  ),
+                  Constant("YES"),
+                  Constant("NO")
+                )
               )
             ),
             toSmartString("label")
@@ -2316,7 +2387,7 @@ class FormTemplateValidatorSpec
       forAll(table) { (dataRetrieve, expectedResult) =>
         val formComponent = mkFormComponent(
           "fcId",
-          Text(ShortText.default, DataRetrieveCtx(drId, Attribute("accountExists"))),
+          Text(ShortText.default, ScopedExpr.normal(DataRetrieveCtx(drId, Attribute("accountExists")))),
           toSmartString("label")
         )
         val section = mkSectionNonRepeatingPage(
@@ -2340,7 +2411,8 @@ class FormTemplateValidatorSpec
     "validate that no PII fields are used in titles" in {
       val pageWithPiiField = mkSectionNonRepeatingPage(
         name = "page1",
-        formComponents = List(mkFormComponent("name", Text(ShortText.default, Value), editable = true)),
+        formComponents =
+          List(mkFormComponent("name", Text(ShortText.default, ScopedExpr.normal(Value)), editable = true)),
         pageId = Some(PageId("page1"))
       ).page
       val table = Table(
@@ -2354,7 +2426,7 @@ class FormTemplateValidatorSpec
                 Page(
                   SmartString(
                     LocalisedString(Map(LangADT.En -> "{0}")),
-                    List(FormCtx(FormComponentId("name")))
+                    List(ScopedExpr.normal(FormCtx(FormComponentId("name"))))
                   ),
                   None,
                   None,
@@ -2392,7 +2464,7 @@ class FormTemplateValidatorSpec
               Page(
                 SmartString(
                   LocalisedString(Map(LangADT.En -> "{0}")),
-                  List(IndexOf(FormComponentId("name"), 1))
+                  List(ScopedExpr.normal(IndexOf(FormComponentId("name"), 1)))
                 ),
                 None,
                 None,
@@ -2441,7 +2513,9 @@ class FormTemplateValidatorSpec
                     StandardInfo,
                     SmartString(
                       toLocalisedString("{0}"),
-                      List(DateFunction(DateProjection.TaxYear(DateValueExpr(FormStartDateExprValue))))
+                      List(
+                        ScopedExpr.normal(DateFunction(DateProjection.TaxYear(DateValueExpr(FormStartDateExprValue))))
+                      )
                     )
                   ),
                   false
@@ -2460,7 +2534,7 @@ class FormTemplateValidatorSpec
                   "notADateComponent",
                   InformationMessage(
                     StandardInfo,
-                    SmartString(toLocalisedString("{0}"), List(LinkCtx(PageLink(PageId("page1")))))
+                    SmartString(toLocalisedString("{0}"), List(ScopedExpr.normal(LinkCtx(PageLink(PageId("page1"))))))
                   ),
                   false
                 )
@@ -2476,8 +2550,10 @@ class FormTemplateValidatorSpec
                     SmartString(
                       toLocalisedString("{0}"),
                       List(
-                        DateFunction(
-                          DateProjection.TaxYear(DateFormCtxVar(FormCtx(FormComponentId("notADateComponent"))))
+                        ScopedExpr.normal(
+                          DateFunction(
+                            DateProjection.TaxYear(DateFormCtxVar(FormCtx(FormComponentId("notADateComponent"))))
+                          )
                         )
                       )
                     )
@@ -2514,7 +2590,11 @@ class FormTemplateValidatorSpec
                     StandardInfo,
                     SmartString(
                       toLocalisedString("{0}"),
-                      List(DateFunction(DateProjection.TaxYear(DateFormCtxVar(FormCtx(FormComponentId("dateComp"))))))
+                      List(
+                        ScopedExpr.normal(
+                          DateFunction(DateProjection.TaxYear(DateFormCtxVar(FormCtx(FormComponentId("dateComp")))))
+                        )
+                      )
                     )
                   ),
                   false
@@ -2563,8 +2643,10 @@ class FormTemplateValidatorSpec
                     SmartString(
                       toLocalisedString("{0}"),
                       List(
-                        DateCtx(
-                          DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("dateComp"))), yearOffset)
+                        ScopedExpr.normal(
+                          DateCtx(
+                            DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("dateComp"))), yearOffset)
+                          )
                         )
                       )
                     )
@@ -2595,8 +2677,10 @@ class FormTemplateValidatorSpec
                     SmartString(
                       toLocalisedString("{0}"),
                       List(
-                        DateCtx(
-                          DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("calDateComp"))), monthOffset)
+                        ScopedExpr.normal(
+                          DateCtx(
+                            DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("calDateComp"))), monthOffset)
+                          )
                         )
                       )
                     )
@@ -2627,8 +2711,10 @@ class FormTemplateValidatorSpec
                     SmartString(
                       toLocalisedString("{0}"),
                       List(
-                        DateCtx(
-                          DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("taxPeriodComp"))), monthOffset)
+                        ScopedExpr.normal(
+                          DateCtx(
+                            DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("taxPeriodComp"))), monthOffset)
+                          )
                         )
                       )
                     )
@@ -2653,8 +2739,10 @@ class FormTemplateValidatorSpec
                     SmartString(
                       toLocalisedString("{0}"),
                       List(
-                        DateCtx(
-                          DateExprWithOffset(DateValueExpr(TodayDateExprValue), dayOffset)
+                        ScopedExpr.normal(
+                          DateCtx(
+                            DateExprWithOffset(DateValueExpr(TodayDateExprValue), dayOffset)
+                          )
                         )
                       )
                     )
@@ -2679,8 +2767,10 @@ class FormTemplateValidatorSpec
                     SmartString(
                       toLocalisedString("{0}"),
                       List(
-                        DateCtx(
-                          DateExprWithOffset(DateValueExpr(FormStartDateExprValue), yearOffset)
+                        ScopedExpr.normal(
+                          DateCtx(
+                            DateExprWithOffset(DateValueExpr(FormStartDateExprValue), yearOffset)
+                          )
                         )
                       )
                     )
@@ -2698,7 +2788,7 @@ class FormTemplateValidatorSpec
             mkSectionNonRepeatingPage(
               name = "page1",
               formComponents = List(
-                mkFormComponent("textComp", Text(ShortText.default, Value), false)
+                mkFormComponent("textComp", Text(ShortText.default, ScopedExpr.normal(Value)), false)
               )
             ),
             mkSectionNonRepeatingPage(
@@ -2711,8 +2801,10 @@ class FormTemplateValidatorSpec
                     SmartString(
                       toLocalisedString("{0}"),
                       List(
-                        DateCtx(
-                          DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("textComp"))), yearOffset)
+                        ScopedExpr.normal(
+                          DateCtx(
+                            DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("textComp"))), yearOffset)
+                          )
                         )
                       )
                     )
@@ -2732,7 +2824,7 @@ class FormTemplateValidatorSpec
             mkSectionNonRepeatingPage(
               name = "page1",
               formComponents = List(
-                mkFormComponent("textComp", Text(ShortText.default, Value), false)
+                mkFormComponent("textComp", Text(ShortText.default, ScopedExpr.normal(Value)), false)
               )
             ),
             mkSectionNonRepeatingPage(
@@ -2745,8 +2837,10 @@ class FormTemplateValidatorSpec
                     SmartString(
                       toLocalisedString("{0}"),
                       List(
-                        DateCtx(
-                          DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("textComp"))), monthOffset)
+                        ScopedExpr.normal(
+                          DateCtx(
+                            DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("textComp"))), monthOffset)
+                          )
                         )
                       )
                     )
@@ -2766,7 +2860,7 @@ class FormTemplateValidatorSpec
             mkSectionNonRepeatingPage(
               name = "page1",
               formComponents = List(
-                mkFormComponent("textComp", Text(ShortText.default, Value), false)
+                mkFormComponent("textComp", Text(ShortText.default, ScopedExpr.normal(Value)), false)
               )
             ),
             mkSectionNonRepeatingPage(
@@ -2779,8 +2873,10 @@ class FormTemplateValidatorSpec
                     SmartString(
                       toLocalisedString("{0}"),
                       List(
-                        DateCtx(
-                          DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("textComp"))), dayOffset)
+                        ScopedExpr.normal(
+                          DateCtx(
+                            DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("textComp"))), dayOffset)
+                          )
                         )
                       )
                     )
@@ -2832,8 +2928,10 @@ class FormTemplateValidatorSpec
                     SmartString(
                       toLocalisedString("{0}"),
                       List(
-                        DateCtx(
-                          DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("choiceComp"))), yearOffset)
+                        ScopedExpr.normal(
+                          DateCtx(
+                            DateExprWithOffset(DateFormCtxVar(FormCtx(FormComponentId("choiceComp"))), yearOffset)
+                          )
                         )
                       )
                     )
@@ -2915,7 +3013,7 @@ class FormTemplateValidatorSpec
             mkSectionNonRepeatingPage(
               name = "page1",
               formComponents = List(
-                mkFormComponent("someComp", Text(ShortText.default, Value), false)
+                mkFormComponent("someComp", Text(ShortText.default, ScopedExpr.normal(Value)), false)
               ),
               dataRetrieve = mkHmrcTaxRatesDataRetrieve("dr1", None, Some("${TODAY-1y}"))
             )
@@ -3073,7 +3171,7 @@ class FormTemplateValidatorSpec
             mkSectionNonRepeatingPage(
               name = "page1",
               formComponents = List(
-                mkFormComponent("textComp", Text(ShortText.default, Value), false)
+                mkFormComponent("textComp", Text(ShortText.default, ScopedExpr.normal(Value)), false)
               )
             )
           ),
@@ -3120,15 +3218,17 @@ class FormTemplateValidatorSpec
                   ),
                   false
                 ),
-                mkFormComponent("textComp", Text(ShortText.default, Value), false).copy(
+                mkFormComponent("textComp", Text(ShortText.default, ScopedExpr.normal(Value)), false).copy(
                   includeIf = Some(
                     IncludeIf(
-                      DateBefore(
-                        DateExprWithOffset(
-                          DateFormCtxVar(FormCtx(FormComponentId("choiceComp"))),
-                          yearOffset
-                        ),
-                        DateValueExpr(TodayDateExprValue)
+                      ScopedBooleanExpr.normal(
+                        DateBefore(
+                          DateExprWithOffset(
+                            DateFormCtxVar(FormCtx(FormComponentId("choiceComp"))),
+                            yearOffset
+                          ),
+                          DateValueExpr(TodayDateExprValue)
+                        )
                       )
                     )
                   )
@@ -3147,15 +3247,17 @@ class FormTemplateValidatorSpec
               name = "page1",
               formComponents = List(
                 mkFormComponent("dateComp", Date(AnyDate, Offset(0), None), false),
-                mkFormComponent("textComp", Text(ShortText.default, Value), false).copy(
+                mkFormComponent("textComp", Text(ShortText.default, ScopedExpr.normal(Value)), false).copy(
                   includeIf = Some(
                     IncludeIf(
-                      DateBefore(
-                        DateExprWithOffset(
-                          DateFormCtxVar(FormCtx(FormComponentId("dateComp"))),
-                          yearOffset
-                        ),
-                        DateValueExpr(TodayDateExprValue)
+                      ScopedBooleanExpr.normal(
+                        DateBefore(
+                          DateExprWithOffset(
+                            DateFormCtxVar(FormCtx(FormComponentId("dateComp"))),
+                            yearOffset
+                          ),
+                          DateValueExpr(TodayDateExprValue)
+                        )
                       )
                     )
                   )
@@ -3191,15 +3293,17 @@ class FormTemplateValidatorSpec
                   ),
                   false
                 ),
-                mkFormComponent("textComp", Text(ShortText.default, Value), false).copy(
+                mkFormComponent("textComp", Text(ShortText.default, ScopedExpr.normal(Value)), false).copy(
                   validIf = Some(
                     ValidIf(
-                      DateAfter(
-                        DateExprWithOffset(
-                          DateFormCtxVar(FormCtx(FormComponentId("choiceComp"))),
-                          yearOffset
-                        ),
-                        DateValueExpr(TodayDateExprValue)
+                      ScopedBooleanExpr.normal(
+                        DateAfter(
+                          DateExprWithOffset(
+                            DateFormCtxVar(FormCtx(FormComponentId("choiceComp"))),
+                            yearOffset
+                          ),
+                          DateValueExpr(TodayDateExprValue)
+                        )
                       )
                     )
                   )
@@ -3224,12 +3328,14 @@ class FormTemplateValidatorSpec
                 None,
                 Some(
                   IncludeIf(
-                    DateBefore(
-                      DateExprWithOffset(
-                        DateFormCtxVar(FormCtx(FormComponentId("choiceComp"))),
-                        yearOffset
-                      ),
-                      DateValueExpr(TodayDateExprValue)
+                    ScopedBooleanExpr.normal(
+                      DateBefore(
+                        DateExprWithOffset(
+                          DateFormCtxVar(FormCtx(FormComponentId("choiceComp"))),
+                          yearOffset
+                        ),
+                        DateValueExpr(TodayDateExprValue)
+                      )
                     )
                   )
                 ),
@@ -3804,9 +3910,11 @@ class FormTemplateValidatorSpec
         value = OptionDataValue.StringBased("EMP"),
         dynamic = Option(
           Dynamic.DataRetrieveBased(
-            IndexOfDataRetrieveCtx(
-              DataRetrieveCtx(DataRetrieveId("dataRetrieveId"), DataRetrieve.Attribute("employerName")),
-              Constant("0")
+            ScopedExpr.normal(
+              IndexOfDataRetrieveCtx(
+                DataRetrieveCtx(DataRetrieveId("dataRetrieveId"), DataRetrieve.Attribute("employerName")),
+                Constant("0")
+              )
             )
           )
         ),

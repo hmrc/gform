@@ -19,17 +19,17 @@ package uk.gov.hmrc.gform.sharedmodel.formtemplate
 import play.api.libs.json._
 import uk.gov.hmrc.gform.core.parsers.BooleanExprParser
 
-final case class DisplayInSummary(booleanExpression: BooleanExpr) extends AnyVal
+final case class DisplayInSummary(booleanExpression: ScopedBooleanExpr) extends AnyVal
 
 object DisplayInSummary {
 
   private val templateReads: Reads[DisplayInSummary] = Reads {
-    case JsTrue  => JsSuccess(DisplayInSummary(IsTrue))
-    case JsFalse => JsSuccess(DisplayInSummary(IsFalse))
+    case JsTrue  => JsSuccess(DisplayInSummary(ScopedBooleanExpr.normal(IsTrue)))
+    case JsFalse => JsSuccess(DisplayInSummary(ScopedBooleanExpr.normal(IsFalse)))
     case JsString(str) =>
       BooleanExprParser.validate(str) match {
         case Left(unexpectedState) => JsError(unexpectedState.error)
-        case Right(be)             => JsSuccess(DisplayInSummary(be))
+        case Right(be)             => JsSuccess(DisplayInSummary(ScopedBooleanExpr.normal(be)))
       }
     case otherwise =>
       JsError(s"Invalid displayInSummary value. Expected 'true' or 'false', or expression '$${...}', got $otherwise")

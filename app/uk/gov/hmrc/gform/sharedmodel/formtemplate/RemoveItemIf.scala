@@ -19,15 +19,16 @@ package uk.gov.hmrc.gform.sharedmodel.formtemplate
 import play.api.libs.json._
 import uk.gov.hmrc.gform.sharedmodel.booleanParser.booleanExprParser
 
-case class RemoveItemIf(booleanExpr: BooleanExpr) extends AnyVal
+case class RemoveItemIf(booleanExpr: ScopedBooleanExpr) extends AnyVal
 
 object RemoveItemIf {
 
-  private val templateReads: Reads[RemoveItemIf] = Reads(json => booleanExprParser(json).map(RemoveItemIf.apply))
+  private val templateReads: Reads[RemoveItemIf] =
+    Reads(json => booleanExprParser(json).map(be => RemoveItemIf(ScopedBooleanExpr.normal(be))))
 
   implicit val format: OFormat[RemoveItemIf] = OFormatWithTemplateReadFallback(templateReads)
 
   implicit val leafExprs: LeafExpr[RemoveItemIf] = (path: TemplatePath, t: RemoveItemIf) =>
-    LeafExpr(path, t.booleanExpr)
+    LeafExpr(path, t.booleanExpr.expr)
 
 }

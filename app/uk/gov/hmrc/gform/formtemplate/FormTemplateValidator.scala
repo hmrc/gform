@@ -458,7 +458,7 @@ object FormTemplateValidator {
       noPIITitle: Option[SmartString],
       piiErrorMessage: PIIErrorMessage
     ): List[(PIIErrorMessage, PIIFormComponentId)] = {
-      val exprs = noPIITitle.fold(title.internals.flatMap(_.interpolations))(_ => List.empty)
+      val exprs = noPIITitle.fold(title.internals.flatMap(_.interpolations.map(_.expr)))(_ => List.empty)
       val fcIds = exprRefs.collect { case (e, fcId) if exprs.contains(e) => fcId }
       fcIds.filterNot(idsWithNoPII.contains).map(_.value).distinct.map(x => (piiErrorMessage, x))
     }
@@ -573,7 +573,7 @@ object FormTemplateValidator {
     val dataRetrieveParamValidations = pages.flatMap { page =>
       page.dataRetrieves().flatMap { dataRetrieve =>
         dataRetrieve.params.flatMap { paramExpr =>
-          fcIdsWithDateOffsetFromExpr(paramExpr.expr).map { fcId =>
+          fcIdsWithDateOffsetFromExpr(paramExpr.expr.expr).map { fcId =>
             validateDateOffsetFcId(
               fcId,
               s"dataRetrieve.${dataRetrieve.id.value}.${paramExpr.parameter.name}",
@@ -603,18 +603,18 @@ object FormTemplateValidator {
 
     val allBooleanExprs: List[(String, BooleanExpr)] =
       pages.flatMap { page =>
-        page.includeIf.map(ii => ("page includeIf", ii.booleanExpr)).toList
+        page.includeIf.map(ii => ("page includeIf", ii.booleanExpr.expr)).toList
       } ++
         pages.flatMap(_.allFormComponents).flatMap { fc =>
-          fc.includeIf.map(ii => (s"field ${fc.id} includeIf", ii.booleanExpr)).toList ++
-            fc.validIf.map(vi => (s"field ${fc.id} validIf", vi.booleanExpr)).toList ++
-            fc.validators.map(v => (s"field ${fc.id} validator", v.validIf.booleanExpr))
+          fc.includeIf.map(ii => (s"field ${fc.id} includeIf", ii.booleanExpr.expr)).toList ++
+            fc.validIf.map(vi => (s"field ${fc.id} validIf", vi.booleanExpr.expr)).toList ++
+            fc.validators.map(v => (s"field ${fc.id} validator", v.validIf.booleanExpr.expr))
         } ++
         formTemplate.formKind.allSections.flatMap {
           case a: Section.AddToList =>
-            a.includeIf.map(ii => ("addToList includeIf", ii.booleanExpr)).toList ++
-              a.repeatsUntil.map(ii => ("addToList repeatsUntil", ii.booleanExpr)).toList ++
-              a.repeatsWhile.map(ii => ("addToList repeatsWhile", ii.booleanExpr)).toList
+            a.includeIf.map(ii => ("addToList includeIf", ii.booleanExpr.expr)).toList ++
+              a.repeatsUntil.map(ii => ("addToList repeatsUntil", ii.booleanExpr.expr)).toList ++
+              a.repeatsWhile.map(ii => ("addToList repeatsWhile", ii.booleanExpr.expr)).toList
           case _ => Nil
         }
 
@@ -1173,8 +1173,8 @@ object FormTemplateValidator {
         val rawValue = ss.rawValue(LangADT.En).trim
         val singleExpressionOnly = rawValue === "{0}"
         val validationResult: ValidationResult = ss.interpolations match {
-          case Nil                                       => Valid // Free text is ok
-          case LinkCtx(_) :: Nil if singleExpressionOnly => Valid
+          case Nil                                                      => Valid // Free text is ok
+          case ScopedExpr(LinkCtx(_), _) :: Nil if singleExpressionOnly => Valid
           case _ =>
             Invalid(s"redirectUrl: $rawValue is not valid. Only 'text only' or single link expression is allowed")
         }
@@ -1388,8 +1388,9 @@ object FormTemplateValidator {
 
   val userContextComponentType: List[FormComponent] => List[FormComponent] =
     enrolledIdentifierComponents =>
-      enrolledIdentifierComponents.collect { case expr @ HasExpr(SingleExpr(UserCtx(UserField.EnrolledIdentifier))) =>
-        expr
+      enrolledIdentifierComponents.collect {
+        case expr @ HasExpr(SingleExpr(ScopedExpr(UserCtx(UserField.EnrolledIdentifier), _))) =>
+          expr
       }
 
   def validateEnrolmentIdentifier(formTemplate: FormTemplate): ValidationResult =
@@ -1404,9 +1405,10 @@ object FormTemplateValidator {
     formTemplate.authConfig match {
       case HasEnrolmentSection(_, enrolmentSection, _) =>
         val fcIds = enrolmentSection.fields.map(_.id).toSet
-        val ctxs = enrolmentSection.identifiers.map(_.value.formComponentId).toList.toSet ++ enrolmentSection.verifiers
-          .map(_.value.formComponentId)
-          .toSet
+        val ctxs =
+          (enrolmentSection.identifiers.toList.map(_.value) ++ enrolmentSection.verifiers.map(_.value)).collect {
+            case ScopedExpr(FormCtx(formComponentId), _) => formComponentId
+          }.toSet
         ctxs
           .subsetOf(fcIds)
           .validationResult(
@@ -1632,12 +1634,12 @@ object FormTemplateValidator {
 
   def validateComponentType(componentType: ComponentType, formTemplate: FormTemplate): ValidationResult =
     componentType match {
-      case HasExpr(SingleExpr(expr))     => validate(expr, formTemplate.formKind.allSections)
+      case HasExpr(SingleExpr(expr))     => validate(expr.expr, formTemplate.formKind.allSections)
       case HasExpr(MultipleExpr(fields)) => Valid
       case Date(_, _, _)                 => Valid
       case CalendarDate                  => Valid
       case TaxPeriodDate                 => Valid
-      case Address(_, _, _, Some(expr))  => validateAddressValue(expr, formTemplate)
+      case Address(_, _, _, Some(expr))  => validateAddressValue(expr.expr, formTemplate)
       case Address(_, _, _, _)           => Valid
       case choice: Choice                => validateWhenOnlyOneChoiceRemains(choice)
       case RevealingChoice(revealingChoiceElements, _) =>
@@ -1648,7 +1650,7 @@ object FormTemplateValidator {
       case mf @ MultiFileUpload(_, _, _, _, _, _, _)  => validateMultiFileUpload(mf)
       case InformationMessage(_, _, _)                => validateInformationMessages(formTemplate)
       case Time(_, _)                                 => Valid
-      case OverseasAddress(_, _, _, Some(expr), _, _) => validateOverseasAddressValue(expr, formTemplate)
+      case OverseasAddress(_, _, _, Some(expr), _, _) => validateOverseasAddressValue(expr.expr, formTemplate)
       case OverseasAddress(_, _, _, _, _, _)          => Valid
       case PostcodeLookup(_, _, _)                    => Valid
       case MiniSummaryList(ls, _, _)                  => validateMiniSummaryList(ls, formTemplate)
@@ -1722,8 +1724,8 @@ object FormTemplateValidator {
 
   private def validateMultiFileUpload(upload: MultiFileUpload) =
     (for {
-      min <- upload.minFiles.collect { case Constant(v) => v.toInt }
-      max <- upload.maxFiles.collect { case Constant(v) => v.toInt }
+      min <- upload.minFiles.collect { case ScopedExpr(Constant(v), _) => v.toInt }
+      max <- upload.maxFiles.collect { case ScopedExpr(Constant(v), _) => v.toInt }
       if min > max
     } yield Invalid(s"minFiles ($min) cannot be greater than maxFiles ($max)"))
       .getOrElse(Valid)
@@ -1801,20 +1803,20 @@ object FormTemplateValidator {
           .pages(sections)
           .zipWithIndex
           .flatMap { case (page: Page, idx) =>
-            val allValidIfs: List[BooleanExpr] = page.allFormComponents.flatMap(_.allValidIfs).map(_.booleanExpr)
+            val allValidIfs: List[BooleanExpr] = page.allFormComponents.flatMap(_.allValidIfs).map(_.booleanExpr.expr)
             val verifiedValidIf = allValidIfs.flatMap(verifyValidIf(idx).apply)
 
             val allComponentIncludeIfs: List[BooleanExpr] =
-              page.allFormComponents.flatMap(_.includeIf).map(_.booleanExpr)
+              page.allFormComponents.flatMap(_.includeIf).map(_.booleanExpr.expr)
             val verifiedComponentIncludeIfs = allComponentIncludeIfs.flatMap(verifyIncludeIf(idx).apply)
 
             val verifiedIncludeIf = page.includeIf
-              .map(_.booleanExpr)
+              .map(_.booleanExpr.expr)
               .map(verifyIncludeIf(idx).apply)
               .getOrElse(List(Valid))
 
             val verifiedRemoveItemIf = page.removeItemIf
-              .map(_.booleanExpr)
+              .map(_.booleanExpr.expr)
               .map(verifyRemoveItemIf(idx).apply)
               .getOrElse(List(Valid))
 
@@ -1825,7 +1827,7 @@ object FormTemplateValidator {
             val samePageReferences = smartStringsToCheck
               .filter(_.isDefined)
               .flatMap(_.get.internals.flatMap(_.interpolations))
-              .collect { case FormCtx(fcId) =>
+              .collect { case ScopedExpr(FormCtx(fcId), _) =>
                 indexLookup.get(fcId) match {
                   case Some(index) if index === idx =>
                     Invalid(
@@ -1928,7 +1930,7 @@ object FormTemplateValidator {
 
       emailParams.collect { case EmailParameter(_, expr) =>
         implicitly[LeafExpr[Expr]]
-          .exprs(TemplatePath.root, expr)
+          .exprs(TemplatePath.root, expr.expr)
           .flatMap(_.referenceInfos)
           .collect { case ReferenceInfo.FormCtxExpr(_, FormCtx(fcId)) => fcId }
           .filterNot(allFormComponentIds.contains)
@@ -2124,26 +2126,27 @@ object FormTemplateValidator {
           .flatMap { case (page: Page, idx) =>
             val formComponentConditions = page.allFormComponents.flatMap { fc =>
               fc.includeIf match {
-                case Some(includeIf) => Some(includeIf.booleanExpr -> s"'${fc.id.value}' form component's includeIf")
-                case _               => None
+                case Some(includeIf) =>
+                  Some(includeIf.booleanExpr.expr -> s"'${fc.id.value}' form component's includeIf")
+                case _ => None
               }
             }
 
-            val sectionConditions = page.includeIf.map(i => i.booleanExpr -> s"${idx + 1}. section's includeIf") ++
-              page.removeItemIf.map(r => r.booleanExpr -> s"${idx + 1}. section's removeIf")
+            val sectionConditions = page.includeIf.map(i => i.booleanExpr.expr -> s"${idx + 1}. section's includeIf") ++
+              page.removeItemIf.map(r => r.booleanExpr.expr -> s"${idx + 1}. section's removeIf")
 
             val dataRetrieveConditions = page.dataRetrieve.toList.flatMap(
               _.toList.flatMap(
                 _.`if`
-                  .map(i => i.booleanExpr -> s"${idx + 1}. section's if")
+                  .map(i => i.booleanExpr.expr -> s"${idx + 1}. section's if")
               )
             )
 
             val taskConditions = formTemplate.formKind.fold(_ => Seq.empty[(BooleanExpr, String)])(tasklist =>
               tasklist.sections.toList.flatMap(_.tasks.toList.zipWithIndex.flatMap { case (task, id) =>
-                task.startIf.map(i => i.booleanExpr -> s"${id + 1}. task's startIf") ++
-                  task.notRequiredIf.map(i => i.booleanExpr -> s"${id + 1}. task's notRequiredIf") ++
-                  task.includeIf.map(i => i.booleanExpr -> s"${id + 1}. task's includeIf")
+                task.startIf.map(i => i.booleanExpr.expr -> s"${id + 1}. task's startIf") ++
+                  task.notRequiredIf.map(i => i.booleanExpr.expr -> s"${id + 1}. task's notRequiredIf") ++
+                  task.includeIf.map(i => i.booleanExpr.expr -> s"${id + 1}. task's includeIf")
               })
             )
             (formComponentConditions ++ sectionConditions ++ taskConditions ++ dataRetrieveConditions).map {
@@ -2161,7 +2164,9 @@ object FormTemplateValidator {
       val invalid: Invalid = Invalid(
         s"AddToList '${addToList.title.defaultRawValue}' repeatsUntil cannot be determined by a choice component with dynamic options from a data retrieve."
       )
-      addToList.repeatsUntil.fold(List.empty[ValidationResult])(incIf => checkBooleanExpr(incIf.booleanExpr, invalid))
+      addToList.repeatsUntil.fold(List.empty[ValidationResult])(incIf =>
+        checkBooleanExpr(incIf.booleanExpr.expr, invalid)
+      )
     }
 
     def checkRepeatsWhile(addToList: Section.AddToList): List[ValidationResult] = {
@@ -2169,7 +2174,9 @@ object FormTemplateValidator {
       val invalid: Invalid = Invalid(
         s"AddToList '${addToList.title.defaultRawValue}' repeatsWhile cannot be determined by a choice component with dynamic options from a data retrieve."
       )
-      addToList.repeatsWhile.fold(List.empty[ValidationResult])(incIf => checkBooleanExpr(incIf.booleanExpr, invalid))
+      addToList.repeatsWhile.fold(List.empty[ValidationResult])(incIf =>
+        checkBooleanExpr(incIf.booleanExpr.expr, invalid)
+      )
     }
 
     def checkRepeatsWhileError(addToList: Section.AddToList): ValidationResult =
@@ -2382,7 +2389,7 @@ object FormTemplateValidator {
         dr.params
           .collect { case DataRetrieve.ParamExpr(_, expr) =>
             implicitly[LeafExpr[Expr]]
-              .exprs(TemplatePath.root, expr)
+              .exprs(TemplatePath.root, expr.expr)
               .flatMap(_.referenceInfos)
               .collect { case ReferenceInfo.FormCtxExpr(_, FormCtx(fcId)) => fcId }
           }
@@ -2459,11 +2466,11 @@ object FormTemplateValidator {
 
     dataRetrievesWithPageId.map { case (dataRetrieve, pageIdx) =>
       val paramReferences: List[String] = dataRetrieve.params.collect {
-        case DataRetrieve.ParamExpr(_, FormCtx(fcId))            => List(fcId.value)
-        case DataRetrieve.ParamExpr(_, LookupColumn(fcId, _))    => List(fcId.value)
-        case DataRetrieve.ParamExpr(_, DataRetrieveCtx(drId, _)) => List(drId.value)
-        case DataRetrieve.ParamExpr(_, DataRetrieveCount(drId))  => List(drId.value)
-        case DataRetrieve.ParamExpr(_, DateCtx(value)) =>
+        case DataRetrieve.ParamExpr(_, ScopedExpr(FormCtx(fcId), _))            => List(fcId.value)
+        case DataRetrieve.ParamExpr(_, ScopedExpr(LookupColumn(fcId, _), _))    => List(fcId.value)
+        case DataRetrieve.ParamExpr(_, ScopedExpr(DataRetrieveCtx(drId, _), _)) => List(drId.value)
+        case DataRetrieve.ParamExpr(_, ScopedExpr(DataRetrieveCount(drId), _))  => List(drId.value)
+        case DataRetrieve.ParamExpr(_, ScopedExpr(DateCtx(value), _)) =>
           value.leafExprs.collect {
             case FormCtx(fcId)                         => fcId.value
             case DateCtx(DataRetrieveDateCtx(drId, _)) => drId.value
@@ -2715,7 +2722,7 @@ object FormTemplateValidator {
               _,
               _,
               Some(Dynamic.ATLBased(fcId)),
-              OptionDataValue.ExprBased(FormCtx(formComponentId)),
+              OptionDataValue.ExprBased(ScopedExpr(FormCtx(formComponentId), _)),
               _,
               _
             ) if fcId === formComponentId =>

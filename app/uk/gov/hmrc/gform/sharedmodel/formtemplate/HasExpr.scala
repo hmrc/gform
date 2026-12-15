@@ -17,7 +17,7 @@
 package uk.gov.hmrc.gform.sharedmodel.formtemplate
 
 sealed trait ExprCardinality
-case class SingleExpr(expr: Expr) extends ExprCardinality
+case class SingleExpr(expr: ScopedExpr) extends ExprCardinality
 case class MultipleExpr(fields: List[FormComponent]) extends ExprCardinality
 
 object HasExpr {

@@ -31,7 +31,7 @@ object AcknowledgementValidator {
       }
     )
     def hasPIIReference(title: SmartString) = {
-      val exprs: List[Expr] = title.internals.flatMap(_.interpolations)
+      val exprs: List[Expr] = title.internals.flatMap(_.interpolations.map(_.expr))
       exprRefs.exists(exprs.contains)
     }
 

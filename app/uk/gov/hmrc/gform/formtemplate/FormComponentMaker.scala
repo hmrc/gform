@@ -126,7 +126,7 @@ class FormComponentMaker(json: JsValue) {
   lazy val toUpperCase: UpperCaseBoolean = (json \ "toUpperCase").asOpt[UpperCaseBoolean].getOrElse(IsNotUpperCase)
   lazy val removeSpaces: Boolean = (json \ "removeSpaces").asOpt[Boolean].getOrElse(false)
   lazy val displayInSummary: DisplayInSummary =
-    (json \ "displayInSummary").asOpt[DisplayInSummary].getOrElse(DisplayInSummary(IsFalse))
+    (json \ "displayInSummary").asOpt[DisplayInSummary].getOrElse(DisplayInSummary(ScopedBooleanExpr.normal(IsFalse)))
   lazy val prefix: Option[SmartString] = (json \ "prefix").asOpt[SmartString]
   lazy val suffix: Option[SmartString] = (json \ "suffix").asOpt[SmartString]
   lazy val optPriority: Opt[Option[Priority]] = parse("priority", PriorityTypeParser.validate)
@@ -233,7 +233,7 @@ class FormComponentMaker(json: JsValue) {
 
   lazy val dividerText: SmartString = (json \ "dividerText")
     .asOpt[SmartString]
-    .getOrElse(SmartString(LocalisedString(Map(LangADT.En -> "or", LangADT.Cy -> "neu")), List.empty[Expr]))
+    .getOrElse(SmartString(LocalisedString(Map(LangADT.En -> "or", LangADT.Cy -> "neu")), List.empty[ScopedExpr]))
   lazy val noneChoice: Option[NoneChoice] = (json \ "noneChoice").asOpt[NoneChoice]
   lazy val noneChoiceError: Option[LocalisedString] = (json \ "noneChoiceError").asOpt[LocalisedString]
 
@@ -423,7 +423,7 @@ class FormComponentMaker(json: JsValue) {
         // This value is replaced later in PageHeadingHelper by "Page title" (if all conditions are met)
         SmartString(
           LocalisedString.empty,
-          List.empty[Expr]
+          List.empty[ScopedExpr]
         )
       ),
       isPageHeading = label.isEmpty && ct.cast[InformationMessage].isEmpty && ct.cast[PostcodeLookup].isEmpty,
@@ -855,13 +855,13 @@ class FormComponentMaker(json: JsValue) {
 
   lazy val minFiles: Option[TextExpression] =
     (json \ "minFiles").toOption.flatMap {
-      case JsNumber(number) => Some(TextExpression(Constant(number.toString)))
+      case JsNumber(number) => Some(TextExpression(ScopedExpr.normal(Constant(number.toString))))
       case _                => (json \ "minFiles").validate[TextExpression].asOpt
     }
 
   lazy val maxFiles: Option[TextExpression] =
     (json \ "maxFiles").toOption.flatMap {
-      case JsNumber(number) => Some(TextExpression(Constant(number.toString)))
+      case JsNumber(number) => Some(TextExpression(ScopedExpr.normal(Constant(number.toString))))
       case _                => (json \ "maxFiles").validate[TextExpression].asOpt
     }
 

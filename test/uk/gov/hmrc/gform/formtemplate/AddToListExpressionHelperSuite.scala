@@ -169,14 +169,14 @@ class AddToListExpressionHelperSuite extends FunSuite with FormTemplateSupport {
           case f @ IsInformationMessage(info) =>
             if (f.id.value == "taxYearSelectedInfo2") {
               //TEST - insideAtl should be false as this is repeater page
-              f.includeIf.get.booleanExpr shouldBe Equals(
+              f.includeIf.get.booleanExpr.expr shouldBe Equals(
                 ChoicesAvailable(FormComponentId("taxYear"), Some(false)),
                 Constant("0")
               )
               None
             } else {
               //TEST - insideAtl should be false as this is repeater page
-              info.infoText.internals.head.interpolations.head shouldBe Subtraction(
+              info.infoText.internals.head.interpolations.head.expr shouldBe Subtraction(
                 ChoicesCount(FormComponentId("taxYear")),
                 ChoicesAvailable(FormComponentId("taxYear"), Some(false))
               )
@@ -189,14 +189,14 @@ class AddToListExpressionHelperSuite extends FunSuite with FormTemplateSupport {
             case f @ IsInformationMessage(info) =>
               if (f.id.value == "taxYearSelectedInfo3") {
                 //TESTS - insideAtl should be true as this is child page of ATL
-                f.includeIf.get.booleanExpr shouldBe GreaterThan(
+                f.includeIf.get.booleanExpr.expr shouldBe GreaterThan(
                   Subtraction(
                     ChoicesCount(FormComponentId("taxYear")),
                     ChoicesAvailable(FormComponentId("taxYear"), Some(true))
                   ),
                   Constant("0")
                 )
-                info.infoText.internals.head.interpolations.head shouldBe Subtraction(
+                info.infoText.internals.head.interpolations.head.expr shouldBe Subtraction(
                   ChoicesCount(FormComponentId("taxYear")),
                   ChoicesAvailable(FormComponentId("taxYear"), Some(true))
                 )

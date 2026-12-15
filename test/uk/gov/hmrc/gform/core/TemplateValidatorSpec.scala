@@ -139,7 +139,7 @@ class TemplateValidatorSpec extends Spec {
         formComponentGen(),
         pageGen
       ) { (template, authConfig, fc, page) =>
-        val componentType = Text(EORI, UserCtx(UserField.EnrolledIdentifier))
+        val componentType = Text(EORI, ScopedExpr.normal(UserCtx(UserField.EnrolledIdentifier)))
         val newFormComponents: List[FormComponent] = fc.copy(`type` = componentType) :: Nil
         val newPage = page.copy(fields = newFormComponents)
         val newFormKind = FormKind.Classic(List(Section.NonRepeatingPage(newPage)))
@@ -197,11 +197,13 @@ class TemplateValidatorSpec extends Spec {
       NonEmptyList.of(
         EmailParameter(
           "fullName",
-          Else(
-            FormCtx(FormComponentId("directorFullName")),
+          ScopedExpr.normal(
             Else(
-              FormCtx(FormComponentId("chairmanFullName")),
-              FormCtx(FormComponentId("ceoFullName"))
+              FormCtx(FormComponentId("directorFullName")),
+              Else(
+                FormCtx(FormComponentId("chairmanFullName")),
+                FormCtx(FormComponentId("ceoFullName"))
+              )
             )
           )
         )
@@ -224,11 +226,13 @@ class TemplateValidatorSpec extends Spec {
       NonEmptyList.of(
         EmailParameter(
           "fullName",
-          Else(
-            FormCtx(FormComponentId("directorFullName")),
+          ScopedExpr.normal(
             Else(
-              FormCtx(FormComponentId("chairmanFullName")),
-              FormCtx(FormComponentId("ceoFullName"))
+              FormCtx(FormComponentId("directorFullName")),
+              Else(
+                FormCtx(FormComponentId("chairmanFullName")),
+                FormCtx(FormComponentId("ceoFullName"))
+              )
             )
           )
         )
@@ -252,7 +256,7 @@ class TemplateValidatorSpec extends Spec {
 
     val newEmailParameters = Some(
       NonEmptyList.of(
-        EmailParameter("fullName", FormCtx(FormComponentId("declarationFullName")))
+        EmailParameter("fullName", ScopedExpr.normal(FormCtx(FormComponentId("declarationFullName"))))
       )
     )
 
@@ -303,7 +307,10 @@ class TemplateValidatorSpec extends Spec {
 
     val newEmailParameters = Some(
       NonEmptyList.of(
-        EmailParameter("fieldEmailTemplateId", FormCtx(FormComponentId("fieldInAcknowledgementSection")))
+        EmailParameter(
+          "fieldEmailTemplateId",
+          ScopedExpr.normal(FormCtx(FormComponentId("fieldInAcknowledgementSection")))
+        )
       )
     )
     val newFormTemplate =
@@ -323,7 +330,12 @@ class TemplateValidatorSpec extends Spec {
     val formComponents = List(mkFormComponent("fieldContainedInFormTemplate", Value))
     val newEmailParameters =
       Some(
-        NonEmptyList.of(EmailParameter("templateIdVariable", FormCtx(FormComponentId("fieldContainedInFormTemplate"))))
+        NonEmptyList.of(
+          EmailParameter(
+            "templateIdVariable",
+            ScopedExpr.normal(FormCtx(FormComponentId("fieldContainedInFormTemplate")))
+          )
+        )
       )
 
     val newFormTemplate = mkFormTemplate(formComponents, newEmailParameters)
@@ -339,7 +351,12 @@ class TemplateValidatorSpec extends Spec {
     val newSection = mkSection("example", formComponents)
     val newEmailParameters =
       Some(
-        NonEmptyList.of(EmailParameter("templateIdVariable", FormCtx(FormComponentId("fieldContainedInFormTemplate"))))
+        NonEmptyList.of(
+          EmailParameter(
+            "templateIdVariable",
+            ScopedExpr.normal(FormCtx(FormComponentId("fieldContainedInFormTemplate")))
+          )
+        )
       )
 
     val newFormTemplate =
@@ -607,7 +624,9 @@ class TemplateValidatorSpec extends Spec {
         (In(ParamCtx(QueryParam("test")), SeissEligible), Valid)
       )
     forAll(table) { case (booleanExpr, expected) =>
-      val sectionB = baseSectionB.copy(page = baseSectionB.page.copy(includeIf = Some(IncludeIf(booleanExpr))))
+      val sectionB = baseSectionB.copy(page =
+        baseSectionB.page.copy(includeIf = Some(IncludeIf(ScopedBooleanExpr.normal(booleanExpr))))
+      )
       val res = FormTemplateValidator.validateForwardReference(baseSectionA :: sectionB :: Nil)
       res shouldBe expected
     }
@@ -628,7 +647,9 @@ class TemplateValidatorSpec extends Spec {
         (In(ParamCtx(QueryParam("test")), SeissEligible), Valid)
       )
     forAll(table) { case (booleanExpr, expected) =>
-      val sectionB = baseSectionB.copy(page = baseSectionB.page.copy(removeItemIf = Some(RemoveItemIf(booleanExpr))))
+      val sectionB = baseSectionB.copy(page =
+        baseSectionB.page.copy(removeItemIf = Some(RemoveItemIf(ScopedBooleanExpr.normal(booleanExpr))))
+      )
       val res = FormTemplateValidator.validateForwardReference(baseSectionA :: sectionB :: Nil)
       res shouldBe expected
     }
@@ -671,7 +692,9 @@ class TemplateValidatorSpec extends Spec {
         // format: on
       )
     forAll(table) { case (booleanExpr, expected) =>
-      val sectionA = baseSectionA.copy(page = baseSectionA.page.copy(includeIf = Some(IncludeIf(booleanExpr))))
+      val sectionA = baseSectionA.copy(page =
+        baseSectionA.page.copy(includeIf = Some(IncludeIf(ScopedBooleanExpr.normal(booleanExpr))))
+      )
       val res = FormTemplateValidator.validateForwardReference(sectionA :: baseSectionB :: Nil)
       res shouldBe expected
     }
@@ -715,7 +738,9 @@ class TemplateValidatorSpec extends Spec {
         // format: on
       )
     forAll(table) { case (booleanExpr, expected) =>
-      val sectionA = baseSectionA.copy(page = baseSectionA.page.copy(removeItemIf = Some(RemoveItemIf(booleanExpr))))
+      val sectionA = baseSectionA.copy(page =
+        baseSectionA.page.copy(removeItemIf = Some(RemoveItemIf(ScopedBooleanExpr.normal(booleanExpr))))
+      )
       val res = FormTemplateValidator.validateForwardReference(sectionA :: baseSectionB :: Nil)
       res shouldBe expected
     }
@@ -731,10 +756,11 @@ class TemplateValidatorSpec extends Spec {
     val invalidReferenceError = Invalid("id 'a' named in validIf expression does not exist in the form")
 
     val validIfInValidIf =
-      (booleanExpr: BooleanExpr) => mkFormComponent("fieldA", Value).copy(validIf = Some(ValidIf(booleanExpr)))
+      (booleanExpr: BooleanExpr) =>
+        mkFormComponent("fieldA", Value).copy(validIf = Some(ValidIf(ScopedBooleanExpr.normal(booleanExpr))))
     val validIfInValidator = (booleanExpr: BooleanExpr) =>
       mkFormComponent("fieldA", Value).copy(
-        validators = FormComponentValidator(ValidIf(booleanExpr), toSmartString("")) :: Nil
+        validators = FormComponentValidator(ValidIf(ScopedBooleanExpr.normal(booleanExpr)), toSmartString("")) :: Nil
       )
     val table =
       Table(
@@ -759,7 +785,9 @@ class TemplateValidatorSpec extends Spec {
 
     val formComponents = List(
       mkFormComponent("fieldB", Value),
-      mkFormComponent("fieldA", Value).copy(validIf = Some(ValidIf(Equals(samePageRef, constant))))
+      mkFormComponent("fieldA", Value).copy(validIf =
+        Some(ValidIf(ScopedBooleanExpr.normal(Equals(samePageRef, constant))))
+      )
     )
 
     val section = mkSection("section", formComponents)
@@ -776,7 +804,7 @@ class TemplateValidatorSpec extends Spec {
           mkSectionNonRepeatingPageSmartName(
             smartName = SmartString(
               toLocalisedString("Section1 referencing ${startDate}"),
-              List(FormCtx(FormComponentId("startDate")))
+              List(ScopedExpr.normal(FormCtx(FormComponentId("startDate"))))
             ),
             formComponents = List(
               mkFormComponent("startDate", Date(AnyDate, Offset(0), None)),
@@ -800,7 +828,7 @@ class TemplateValidatorSpec extends Spec {
                 Date(AnyDate, Offset(0), None),
                 label = SmartString(
                   toLocalisedString("Label referencing ${startDate}"),
-                  List(FormCtx(FormComponentId("startDate")))
+                  List(ScopedExpr.normal(FormCtx(FormComponentId("startDate"))))
                 )
               )
             )
@@ -822,7 +850,7 @@ class TemplateValidatorSpec extends Spec {
                 Date(AnyDate, Offset(0), None),
                 helpText = SmartString(
                   toLocalisedString("Helptext referencing ${startDate}"),
-                  List(FormCtx(FormComponentId("startDate")))
+                  List(ScopedExpr.normal(FormCtx(FormComponentId("startDate"))))
                 )
               )
             )
@@ -844,7 +872,7 @@ class TemplateValidatorSpec extends Spec {
                   StandardInfo,
                   SmartString(
                     toLocalisedString("Info message referencing ${startDate}"),
-                    List(FormCtx(FormComponentId("startDate")))
+                    List(ScopedExpr.normal(FormCtx(FormComponentId("startDate"))))
                   )
                 )
               ),
@@ -934,7 +962,10 @@ class TemplateValidatorSpec extends Spec {
 
     for ((duplicateExists, validationResult) <- validIfTests) {
       val addToListPage2 =
-        mkSection("addToListPage", List(mkFormComponent("fieldB", Value, Some(ValidIf(duplicateExists))))).page
+        mkSection(
+          "addToListPage",
+          List(mkFormComponent("fieldB", Value, Some(ValidIf(ScopedBooleanExpr.normal(duplicateExists)))))
+        ).page
 
       val sectionA = mkSection("NonRepeated", List(outsideAddToList))
       val sectionB =
@@ -1229,7 +1260,7 @@ class TemplateValidatorSpec extends Spec {
   private def mkFormComponent(name: String, expr: Expr, validIf: Option[ValidIf] = None) =
     FormComponent(
       FormComponentId(name),
-      Text(ShortText.default, expr),
+      Text(ShortText.default, ScopedExpr.normal(expr)),
       toSmartString(name),
       false,
       None,

@@ -19,13 +19,14 @@ package uk.gov.hmrc.gform.sharedmodel.formtemplate
 import play.api.libs.json._
 import uk.gov.hmrc.gform.sharedmodel.booleanParser.booleanExprParser
 
-case class ValidIf(booleanExpr: BooleanExpr)
+case class ValidIf(booleanExpr: ScopedBooleanExpr)
 object ValidIf {
 
-  private val templateReads: Reads[ValidIf] = Reads(json => booleanExprParser(json).map(ValidIf.apply))
+  private val templateReads: Reads[ValidIf] =
+    Reads(json => booleanExprParser(json).map(be => ValidIf(ScopedBooleanExpr.normal(be))))
 
   implicit val format: OFormat[ValidIf] = OFormatWithTemplateReadFallback(templateReads)
 
-  implicit val leafExprs: LeafExpr[ValidIf] = (path: TemplatePath, t: ValidIf) => LeafExpr(path, t.booleanExpr)
+  implicit val leafExprs: LeafExpr[ValidIf] = (path: TemplatePath, t: ValidIf) => LeafExpr(path, t.booleanExpr.expr)
 
 }

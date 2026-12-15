@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.gform.submission.destinations
 
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ScopedExpr }
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatest.matchers.should.Matchers
@@ -50,12 +51,12 @@ class NiRefundSubmitterSpec extends AnyWordSpecLike with Matchers with MockFacto
     id = destinationId,
     includeIf = HandlebarValue("true"),
     failOnError = true,
-    bankAccountName = FormCtx(FormComponentId("bankAccountName")),
-    sortCode = FormCtx(FormComponentId("sortCode")),
-    accountNumber = FormCtx(FormComponentId("accountNumber")),
+    bankAccountName = ScopedExpr.normal(FormCtx(FormComponentId("bankAccountName"))),
+    sortCode = ScopedExpr.normal(FormCtx(FormComponentId("sortCode"))),
+    accountNumber = ScopedExpr.normal(FormCtx(FormComponentId("accountNumber"))),
     rollNumber = None,
-    refundClaimReference = FormCtx(FormComponentId("refundClaimReference")),
-    nino = FormCtx(FormComponentId("nino"))
+    refundClaimReference = ScopedExpr.normal(FormCtx(FormComponentId("refundClaimReference"))),
+    nino = ScopedExpr.normal(FormCtx(FormComponentId("nino")))
   )
 
   private def createSubmissionInfo(formId: FormId, customerId: String): DestinationSubmissionInfo = {

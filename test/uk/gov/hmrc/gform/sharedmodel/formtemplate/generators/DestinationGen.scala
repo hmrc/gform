@@ -15,6 +15,7 @@
  */
 
 package uk.gov.hmrc.gform.sharedmodel.formtemplate.generators
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ScopedExpr }
 import org.scalacheck.Gen
 import uk.gov.hmrc.gform.sharedmodel.EmailVerifierService
 import uk.gov.hmrc.gform.sharedmodel.form.{ FormId, FormStatus }
@@ -58,7 +59,7 @@ trait DestinationGen {
         id,
         routing,
         dmsFormId,
-        customerId,
+        ScopedExpr.normal(customerId),
         classificationType,
         businessArea,
         includeIf,
@@ -88,7 +89,7 @@ trait DestinationGen {
                     value <- Gen.alphaNumStr.suchThat(_.nonEmpty)
                   } yield s"""[{"id": "$id", "value": "$value"}]""")
     } yield Destination
-      .SubmissionConsolidator(id, projectId, customerId, formData, includeIf, failOnError)
+      .SubmissionConsolidator(id, projectId, ScopedExpr.normal(customerId), formData, includeIf, failOnError)
 
   def hmrcDmsGen(
     includeIf: Option[DestinationIncludeIf] = None,
@@ -153,7 +154,7 @@ trait DestinationGen {
         failOnError,
         FormId(formId),
         "1",
-        taxpayerId,
+        ScopedExpr.normal(taxpayerId),
         "regime",
         includeSessionInfo,
         handlebarPayload,
@@ -182,10 +183,10 @@ trait DestinationGen {
         includeIf,
         failOnError,
         FormId(formId),
-        paymentReference,
-        nino,
-        utr,
-        postalCode
+        ScopedExpr.normal(paymentReference),
+        nino.map(ScopedExpr.normal),
+        utr.map(ScopedExpr.normal),
+        postalCode.map(ScopedExpr.normal)
       )
 
   def handlebarsHttpApiGen(
@@ -255,7 +256,7 @@ trait DestinationGen {
       id,
       includeIf,
       failOnError,
-      caseId
+      ScopedExpr.normal(caseId)
     )
 
   def niRefundGen: Gen[Destination.NiRefundClaimApi] =
@@ -273,12 +274,12 @@ trait DestinationGen {
       id,
       includeIf,
       failOnError,
-      bankAccountName,
-      sortCode,
-      accountNumber,
-      rollNumber,
-      refundClaimReference,
-      nino
+      ScopedExpr.normal(bankAccountName),
+      ScopedExpr.normal(sortCode),
+      ScopedExpr.normal(accountNumber),
+      rollNumber.map(ScopedExpr.normal),
+      ScopedExpr.normal(refundClaimReference),
+      ScopedExpr.normal(nino)
     )
 
   def destinationGen: Gen[Destination] =

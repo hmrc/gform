@@ -175,18 +175,22 @@ class MiniSummaryListHelperSuite extends FunSuite with FormTemplateSupport {
               case (Some(_), None) =>
                 includeIf shouldBe Some(
                   new IncludeIf(
-                    And(
+                    ScopedBooleanExpr.normal(
                       And(
-                        GreaterThan(FormCtx(FormComponentId("revenue")), Constant("100000")),
-                        Contains(FormCtx(FormComponentId("applicantType")), Constant("0"))
-                      ),
-                      GreaterThan(FormCtx(FormComponentId("profit")), Constant("50000"))
+                        And(
+                          GreaterThan(FormCtx(FormComponentId("revenue")), Constant("100000")),
+                          Contains(FormCtx(FormComponentId("applicantType")), Constant("0"))
+                        ),
+                        GreaterThan(FormCtx(FormComponentId("profit")), Constant("50000"))
+                      )
                     )
                   )
                 )
               case (None, Some(_)) =>
                 includeIf shouldBe Some(
-                  new IncludeIf(Contains(FormCtx(FormComponentId("applicantType")), Constant("0")))
+                  new IncludeIf(
+                    ScopedBooleanExpr.normal(Contains(FormCtx(FormComponentId("applicantType")), Constant("0")))
+                  )
                 )
               case _ =>
             }
@@ -356,18 +360,24 @@ class MiniSummaryListHelperSuite extends FunSuite with FormTemplateSupport {
                         case (Some(_), None) =>
                           includeIf shouldBe Some(
                             new IncludeIf(
-                              And(
+                              ScopedBooleanExpr.normal(
                                 And(
-                                  GreaterThan(FormCtx(FormComponentId("revenue")), Constant("100000")),
-                                  Contains(FormCtx(FormComponentId("applicantType")), Constant("0"))
-                                ),
-                                GreaterThan(FormCtx(FormComponentId("profit")), Constant("50000"))
+                                  And(
+                                    GreaterThan(FormCtx(FormComponentId("revenue")), Constant("100000")),
+                                    Contains(FormCtx(FormComponentId("applicantType")), Constant("0"))
+                                  ),
+                                  GreaterThan(FormCtx(FormComponentId("profit")), Constant("50000"))
+                                )
                               )
                             )
                           )
                         case (None, Some(_)) =>
                           includeIf shouldBe Some(
-                            new IncludeIf(Contains(FormCtx(FormComponentId("applicantType")), Constant("0")))
+                            new IncludeIf(
+                              ScopedBooleanExpr.normal(
+                                Contains(FormCtx(FormComponentId("applicantType")), Constant("0"))
+                              )
+                            )
                           )
                         case _ =>
                       }
