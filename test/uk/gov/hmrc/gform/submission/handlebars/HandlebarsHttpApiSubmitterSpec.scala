@@ -19,12 +19,12 @@ package uk.gov.hmrc.gform.submission.handlebars
 import izumi.reflect.Tag
 import org.scalacheck.Gen
 import org.scalatestplus.scalacheck.ScalaCheckDrivenPropertyChecks
-import play.api.libs.json.{ JsString, Json }
+import play.api.libs.json.Json
 import play.api.libs.ws.BodyWritable
 import play.api.test.Helpers.{ await, defaultAwaitTimeout }
 import uk.gov.hmrc.gform.sharedmodel.PdfContent
 import uk.gov.hmrc.gform.sharedmodel.form.{ EnvelopeId, FormId }
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ Constant, TextExpression }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.Constant
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations._
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.generators.DestinationGen
 import uk.gov.hmrc.gform.sharedmodel.structuredform.StructuredFormValue
@@ -41,10 +41,23 @@ class HandlebarsHttpApiSubmitterSpec
   private implicit val hc: HeaderCarrier = HeaderCarrier()
   private val destinationHttpHeaders: Map[String, String] = Map.empty
 
+  private def destinationWithHeader(value: String) = Json.obj(
+    "id"           -> "headerCheck",
+    "profile"      -> "test",
+    "uri"          -> "/headers",
+    "method"       -> "POST",
+    "includeIf"    -> "${1=1}",
+    "http-headers" -> Json.obj("correlationid" -> value)
+  )
+
   "An HTTP API header" should "resolve an envelope ID with or without surrounding text" in {
     val envelopeId = EnvelopeId("ee71d445-ec30-4615-ba97-496bdf4b6792")
+    val json = destinationWithHeader("PEGA{envelopeId}.zip")
+    val sync = UploadableHandlebarsHttpApiDestination.reads.reads(json).get
+    val async = UploadableHandlebarsHttpApiDestination.asyncReads.reads(json).get
 
-    JsString("'PEGA{envelopeId}.zip'").as[TextExpression].expr match {
+    async.httpHeaders shouldBe sync.httpHeaders
+    sync.httpHeaders("correlationid") match {
       case Constant(value) =>
         HandlebarsHttpApiModule.resolveHeaderValue(value, envelopeId) shouldBe
           "PEGAee71d445-ec30-4615-ba97-496bdf4b6792.zip"
@@ -53,8 +66,11 @@ class HandlebarsHttpApiSubmitterSpec
     HandlebarsHttpApiModule.resolveHeaderValue("{envelopeId}", envelopeId) shouldBe envelopeId.value
   }
 
-  it should "reject an unquoted prefix immediately before the quoted envelope ID" in {
-    JsString("PEGA'{envelopeId}'").validate[TextExpression].isError shouldBe true
+  it should "still parse explicit expressions and reject malformed ones" in {
+    val reads = UploadableHandlebarsHttpApiDestination.reads
+
+    reads.reads(destinationWithHeader("${'gForm'}")).get.httpHeaders("correlationid") shouldBe Constant("gForm")
+    reads.reads(destinationWithHeader("${'gForm'")).isError shouldBe true
   }
 
   it should "preserve date tokens and literal header values" in {

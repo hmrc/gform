@@ -605,16 +605,21 @@ case class UploadableHandlebarsHttpApiDestination(
 }
 
 object UploadableHandlebarsHttpApiDestination {
+  private implicit val httpHeaderReads: Reads[TextExpression] = Reads {
+    case JsString(value) if !value.trim.startsWith("${") => JsSuccess(TextExpression(Constant(value)))
+    case expression                                      => TextExpression.format.reads(expression)
+  }
+
+  private val uploadableReads = derived.reads[UploadableHandlebarsHttpApiDestination]()
+
   implicit val reads: Reads[Destination.HandlebarsHttpApi] = new Reads[Destination.HandlebarsHttpApi] {
-    private val d = derived.reads[UploadableHandlebarsHttpApiDestination]()
     override def reads(json: JsValue): JsResult[Destination.HandlebarsHttpApi] =
-      d.reads(json).flatMap(_.toHandlebarsHttpApiDestination.fold(JsError(_), JsSuccess(_)))
+      uploadableReads.reads(json).flatMap(_.toHandlebarsHttpApiDestination.fold(JsError(_), JsSuccess(_)))
   }
 
   implicit val asyncReads: Reads[Destination.AsyncHandlebarsHttpApi] = new Reads[Destination.AsyncHandlebarsHttpApi] {
-    private val d = derived.reads[UploadableHandlebarsHttpApiDestination]()
     override def reads(json: JsValue): JsResult[Destination.AsyncHandlebarsHttpApi] =
-      d.reads(json).flatMap(_.toAsyncHandlebarsHttpApiDestination.fold(JsError(_), JsSuccess(_)))
+      uploadableReads.reads(json).flatMap(_.toAsyncHandlebarsHttpApiDestination.fold(JsError(_), JsSuccess(_)))
   }
 }
 
