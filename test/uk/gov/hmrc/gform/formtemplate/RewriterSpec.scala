@@ -82,6 +82,7 @@ class RewriterSpec extends FunSuite with FormTemplateSupport with RewriterSuppor
     val validator = PageValidator(
       ValidIf(Equals(fcA, Constant("1"))),
       NonEmptyList.of(FormComponentId("a"), FormComponentId("b")),
+      toSmartString("Aria label"),
       toSmartString("Check both answers")
     )
     val withValidator = section.copy(page =
@@ -345,6 +346,7 @@ class RewriterSpec extends FunSuite with FormTemplateSupport with RewriterSuppor
     val pageValidator = PageValidator(
       ValidIf(Equals(FormCtx(FormComponentId("fc2")), Constant("1"))),
       NonEmptyList.of(FormComponentId("fc2"), FormComponentId("fc2")),
+      toSmartString("Aria label"),
       toSmartString("Check both answers")
     )
     val pageTitle2 = SmartString(localised = LocalisedString(m = Map(LangADT.En -> "English page title 2")), Nil)

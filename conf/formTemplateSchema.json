@@ -503,6 +503,7 @@
             "required": [
               "validIf",
               "fieldIds",
+              "ariaLabel",
               "errorMessage"
             ],
             "properties": {
@@ -516,6 +517,9 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "ariaLabel": {
+                "$ref": "#/$defs/stringOrEnCyObject"
               },
               "errorMessage": {
                 "$ref": "#/$defs/stringOrEnCyObject"
