@@ -63,6 +63,12 @@ trait HipAlgebra[F[_]] {
     taxYear: Int,
     correlationId: CorrelationId
   )(implicit hc: HeaderCarrier): F[JsValue]
+  def getBikExceptions(
+    nino: String,
+    taxYear: Int,
+    employmentSequenceNumber: Int,
+    correlationId: CorrelationId
+  )(implicit hc: HeaderCarrier): F[JsValue]
 
   def getCaseflowCaseDetails(caseId: String, correlationId: CorrelationId)(implicit hc: HeaderCarrier): F[HttpResponse]
 
@@ -247,6 +253,35 @@ class HipConnector(http: HttpClientV2, baseUrl: String, hipConfig: HipConnectorC
       .setHeader(Headers.CorrelationId -> correlationId.value)
       .execute[HttpResponse]
       .map(response => handleResponse(response, "Get Employments", correlationId.value, _.json))
+  }
+
+  def getBikExceptions(
+    nino: String,
+    taxYear: Int,
+    employmentSequenceNumber: Int,
+    correlationId: CorrelationId
+  )(implicit hc: HeaderCarrier): Future[JsValue] = {
+    logger.info(
+      s"getBikExceptions called, ${loggingHelpers
+        .cleanHeaderCarrierHeader(hc)}"
+    )
+
+    val urlPath = DataRetrieveDefinitions.bikExceptions.getFilledPath(
+      Map(
+        "nino"                     -> nino,
+        "taxYear"                  -> taxYear.toString,
+        "employmentSequenceNumber" -> employmentSequenceNumber.toString
+      )
+    )
+
+    val url = s"$baseUrl${hipConfig.basePath}$urlPath"
+
+    http
+      .get(url"$url")
+      .setHeader(authHeaders: _*)
+      .setHeader(Headers.CorrelationId -> correlationId.value)
+      .execute[HttpResponse]
+      .map(response => handleResponse(response, "Get BIK Exceptions", correlationId.value, _.json))
   }
 
   def getCaseflowCaseDetails(caseId: String, correlationId: CorrelationId)(implicit

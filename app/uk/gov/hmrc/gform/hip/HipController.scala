@@ -56,6 +56,16 @@ class HipController(
       }
     }
 
+  def getBikExceptions(nino: String, taxYear: Int, employmentSequenceNumber: Int): Action[AnyContent] =
+    Action.async { implicit request =>
+      withCorrelationId("getBikExceptions") { correlationId =>
+        hipService
+          .getBikExceptions(nino, taxYear, employmentSequenceNumber, correlationId)
+          .asOkJson
+          .recover(standardErrors)
+      }
+    }
+
   def getCaseflowCaseDetails(caseId: String): Action[AnyContent] = Action.async { implicit request =>
     withCorrelationId("getCaseflowCaseDetails") { correlationId =>
       hipConnector

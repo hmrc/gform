@@ -1827,6 +1827,51 @@
               "type": {
                 "type": "string",
                 "enum": [
+                  "bikExceptions"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "if": {
+                "type": "string"
+              },
+              "callOnNoChange": {
+                "type": "boolean"
+              },
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "nino": {
+                    "type": "string"
+                  },
+                  "taxYear": {
+                    "type": "string"
+                  },
+                  "employmentSequenceNumber": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "nino",
+                  "taxYear",
+                  "employmentSequenceNumber"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "parameters"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
                   "validateBankDetails",
                   "personalBankAccountExistence",
                   "personalBankAccountExistenceWithName",
