@@ -29,20 +29,36 @@ import java.time.{ ZoneOffset, ZonedDateTime }
 import scala.concurrent.{ ExecutionContext, Future }
 import scala.util.matching.Regex
 
+object HandlebarsHttpApiModule {
+  private val standaloneToken: Regex = """^\{(.*)\}$""".r
+
+  // A quoted date literal may contain `)}`; only an unquoted `)}` ends the token.
+  private val datePatternPart = """(?:'[^']*'|(?!\)\}).)"""
+  private val dynamicToken: Regex = raw"\{(?:envelopeId|dateFormat\(($datePatternPart*+)\))\}".r
+
+  private[handlebars] def resolveHeaderValue(value: String, envelopeId: EnvelopeId): String = {
+    lazy val now = ZonedDateTime.now(ZoneOffset.UTC)
+    if (dynamicToken.findFirstIn(value).isDefined)
+      dynamicToken.replaceAllIn(
+        value,
+        token =>
+          Regex.quoteReplacement(
+            Option(token.group(1)).fold(envelopeId.value)(pattern => DateTimeFormatter.ofPattern(pattern).format(now))
+          )
+      )
+    else
+      value match {
+        case standaloneToken(token) => token
+        case literal                => literal
+      }
+  }
+}
+
 class HandlebarsHttpApiModule(
   wSHttpModule: WSHttpModule,
   configModule: ConfigModule,
   workItemHistoryService: WorkItemHistoryAlgebra[Future]
 )(implicit ec: ExecutionContext) {
-
-  private val checkToken: Regex = "^\\{(.*)}$".r
-  private val dateFormat: Regex = "^dateFormat\\((.*)\\)$".r
-
-  private def getDynamicHeaderValue(token: String, envelopeId: EnvelopeId): String = token match {
-    case "envelopeId"  => envelopeId.value
-    case dateFormat(p) => DateTimeFormatter.ofPattern(p).format(ZonedDateTime.now(ZoneOffset.UTC))
-    case _             => token
-  }
 
   private def appendUriSegment(base: String, toAppend: String): String =
     if (toAppend.isEmpty) base
@@ -73,9 +89,8 @@ class HandlebarsHttpApiModule(
 
     val mergedProfileAndDestinationHeaders = profileConfig.httpHeaders ++ destinationHttpHeaders
 
-    val headers: Seq[(String, String)] = hc.extraHeaders ++ mergedProfileAndDestinationHeaders.map {
-      case (k, checkToken(v)) => k -> getDynamicHeaderValue(v, envelopeId)
-      case (k, v)             => k -> v
+    val headers: Seq[(String, String)] = hc.extraHeaders ++ mergedProfileAndDestinationHeaders.map { case (k, v) =>
+      k -> HandlebarsHttpApiModule.resolveHeaderValue(v, envelopeId)
     }.toSeq ++
       auth
         .orElse(hc.authorization)

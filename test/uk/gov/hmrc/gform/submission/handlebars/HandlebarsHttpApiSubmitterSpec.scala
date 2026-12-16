@@ -19,11 +19,12 @@ package uk.gov.hmrc.gform.submission.handlebars
 import izumi.reflect.Tag
 import org.scalacheck.Gen
 import org.scalatestplus.scalacheck.ScalaCheckDrivenPropertyChecks
-import play.api.libs.json.Json
+import play.api.libs.json.{ JsString, Json }
 import play.api.libs.ws.BodyWritable
 import play.api.test.Helpers.{ await, defaultAwaitTimeout }
 import uk.gov.hmrc.gform.sharedmodel.PdfContent
 import uk.gov.hmrc.gform.sharedmodel.form.{ EnvelopeId, FormId }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ Constant, TextExpression }
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations._
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.generators.DestinationGen
 import uk.gov.hmrc.gform.sharedmodel.structuredform.StructuredFormValue
@@ -39,6 +40,39 @@ class HandlebarsHttpApiSubmitterSpec
     extends Spec with ScalaCheckDrivenPropertyChecks with DestinationSubmissionInfoGen {
   private implicit val hc: HeaderCarrier = HeaderCarrier()
   private val destinationHttpHeaders: Map[String, String] = Map.empty
+
+  "An HTTP API header" should "resolve an envelope ID with or without surrounding text" in {
+    val envelopeId = EnvelopeId("ee71d445-ec30-4615-ba97-496bdf4b6792")
+
+    JsString("'PEGA{envelopeId}.zip'").as[TextExpression].expr match {
+      case Constant(value) =>
+        HandlebarsHttpApiModule.resolveHeaderValue(value, envelopeId) shouldBe
+          "PEGAee71d445-ec30-4615-ba97-496bdf4b6792.zip"
+      case expr => fail(s"Expected a constant header value, got $expr")
+    }
+    HandlebarsHttpApiModule.resolveHeaderValue("{envelopeId}", envelopeId) shouldBe envelopeId.value
+  }
+
+  it should "reject an unquoted prefix immediately before the quoted envelope ID" in {
+    JsString("PEGA'{envelopeId}'").validate[TextExpression].isError shouldBe true
+  }
+
+  it should "preserve date tokens and literal header values" in {
+    val envelopeId = EnvelopeId("envId")
+
+    HandlebarsHttpApiModule.resolveHeaderValue("{dateFormat('UTC')}", envelopeId) shouldBe "UTC"
+    HandlebarsHttpApiModule.resolveHeaderValue("{unrecognised}", envelopeId) shouldBe "unrecognised"
+    HandlebarsHttpApiModule.resolveHeaderValue("application/json", envelopeId) shouldBe "application/json"
+  }
+
+  it should "resolve multiple dynamic tokens without changing surrounding text" in {
+    val envelopeId = EnvelopeId("envId")
+
+    HandlebarsHttpApiModule.resolveHeaderValue(
+      "PEGA{envelopeId}-{dateFormat('UTC')}-{dateFormat(')}')}-{unknown}.zip",
+      envelopeId
+    ) shouldBe "PEGAenvId-UTC-)}-{unknown}.zip"
+  }
 
   private def submissionInfoGen: Gen[DestinationSubmissionInfo] =
     DestinationSubmissionInfoGen.destinationSubmissionInfoGen.map { si =>
