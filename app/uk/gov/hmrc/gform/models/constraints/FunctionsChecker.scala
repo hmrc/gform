@@ -29,6 +29,7 @@ class FunctionsChecker(formTemplate: FormTemplate, allExpressions: List[ExprWith
         s.page.fields.collect {
           case fc @ IsMultiFileUpload(_) => fc.id
           case fc @ IsGroup(_)           => fc.id
+          case fc @ IsBulkUpload(_)      => fc.id
         }
     }
     .flatten
@@ -57,7 +58,7 @@ class FunctionsChecker(formTemplate: FormTemplate, allExpressions: List[ExprWith
       )
     case ReferenceInfo.CountExpr(path, Count(formComponentId)) if !allowedCountIds(formComponentId) =>
       Invalid(
-        s"${path.path}: $formComponentId cannot be use with .count function. Only MultiFile upload id, AddToList id or Group id can be used with .count"
+        s"${path.path}: $formComponentId cannot be use with .count function. Only MultiFile upload id, BulkUpload id, AddToList id or Group id can be used with .count"
       )
     case ReferenceInfo.IndexExpr(path, Index(formComponentId)) if !allowedIndexIds(formComponentId) =>
       Invalid(

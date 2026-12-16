@@ -1103,6 +1103,44 @@ class FormTemplateValidatorSpec
     }
   }
 
+  "validateInvalidReferences for countIf spreadsheet columns" should {
+    def run(countIf: CountIf): ValidationResult = {
+      val upload = mkFormComponent(
+        "upload",
+        BulkUpload(
+          SubjectForms(toSmartString("a"), toSmartString("as")),
+          List(SpreadsheetColumn("status", "Status", mandatory = true, None, ColumnType.Text)),
+          None,
+          true
+        ),
+        false
+      )
+      val info = mkFormComponent(
+        "info",
+        InformationMessage(StandardInfo, SmartString(toLocalisedString("{0}"), List(countIf))),
+        false
+      )
+      val formTemplate = mkFormTemplate(List(mkSectionNonRepeatingPage(formComponents = List(upload, info))))
+      FormTemplateValidator.validateInvalidReferences(
+        formTemplate,
+        LeafExpr(TemplatePath.root, formTemplate),
+        List.empty[ExpressionId]
+      )
+    }
+    val upload = FormComponentId("upload")
+
+    "accept a column defined in the bulk upload" in {
+      run(CountIf(upload, Equals(SpreadsheetColumnCtx(upload, "status"), Constant("Y")))) shouldBe Valid
+    }
+
+    "reject an unknown column" in {
+      run(CountIf(upload, Equals(SpreadsheetColumnCtx(upload, "nope"), Constant("Y")))) shouldBe
+        Invalid(
+          "sections.fields.[id=info].infoText: column 'nope' is not defined in the spreadsheet of Bulk Upload upload. Available columns: status"
+        )
+    }
+  }
+
   "validate - for lookup column check" when {
     "expression refers to existing Form field" should {
       "return Valid" in {

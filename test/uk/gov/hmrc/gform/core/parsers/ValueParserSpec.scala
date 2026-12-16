@@ -1179,6 +1179,53 @@ class ValueParserSpec extends Spec with TableDrivenPropertyChecks {
     )
   }
 
+  it should "parse upload.countIf(column.Status = 'Y')" in {
+    val res = ValueParser.validate("${upload.countIf(column.Status = 'Y')}")
+    res.toOption.value should be(
+      TextExpression(
+        CountIf(
+          FormComponentId("upload"),
+          Equals(SpreadsheetColumnCtx(FormComponentId("upload"), "Status"), Constant("Y"))
+        )
+      )
+    )
+  }
+
+  it should "resolve column.<name> to the enclosing countIf component" in {
+    val res = ValueParser.validate("${employeesFile.countIf(!column.isCurrentlyEmployed = 'Y' && column.age > 18)}")
+    val id = FormComponentId("employeesFile")
+    res.toOption.value should be(
+      TextExpression(
+        CountIf(
+          id,
+          And(
+            Not(Equals(SpreadsheetColumnCtx(id, "isCurrentlyEmployed"), Constant("Y"))),
+            GreaterThan(SpreadsheetColumnCtx(id, "age"), Constant("18"))
+          )
+        )
+      )
+    )
+  }
+
+  it should "resolve date columns inside countIf" in {
+    val res = ValueParser.validate(
+      "${employeesFile.countIf(column.startDate before TODAY && column.endDate after column.startDate + 1d)}"
+    )
+    val id = FormComponentId("employeesFile")
+    def col(n: String) = SpreadsheetColumnDateCtx(id, n)
+    res.toOption.value should be(
+      TextExpression(
+        CountIf(
+          id,
+          And(
+            DateBefore(col("startDate"), DateValueExpr(TodayDateExprValue)),
+            DateAfter(col("endDate"), DateExprWithOffset(col("startDate"), OffsetYMD(OffsetUnit.Day(1))))
+          )
+        )
+      )
+    )
+  }
+
   it should "parse applicantNationality.column.InEU.count('1')" in {
     val res = ValueParser.validate("${applicantNationality.column.InEU.count('1')}")
     res.toOption.value should be(
