@@ -30,27 +30,16 @@ import scala.concurrent.{ ExecutionContext, Future }
 import scala.util.matching.Regex
 
 object HandlebarsHttpApiModule {
-  private val standaloneToken: Regex = """^\{(.*)\}$""".r
+  // Date patterns cannot contain a closing parenthesis, even inside quotes.
+  private val dateFormat: Regex = """\{dateFormat\(([^)]*)\)\}""".r
 
-  // A quoted date literal may contain `)}`; only an unquoted `)}` ends the token.
-  private val datePatternPart = """(?:'[^']*'|(?!\)\}).)"""
-  private val dynamicToken: Regex = raw"\{(?:envelopeId|dateFormat\(($datePatternPart*+)\))\}".r
-
-  private[handlebars] def resolveHeaderValue(value: String, envelopeId: EnvelopeId): String = {
-    lazy val now = ZonedDateTime.now(ZoneOffset.UTC)
-    if (dynamicToken.findFirstIn(value).isDefined)
-      dynamicToken.replaceAllIn(
-        value,
-        token =>
-          Regex.quoteReplacement(
-            Option(token.group(1)).fold(envelopeId.value)(pattern => DateTimeFormatter.ofPattern(pattern).format(now))
-          )
-      )
-    else
-      value match {
-        case standaloneToken(token) => token
-        case literal                => literal
-      }
+  private[handlebars] def getDynamicHeaderValue(value: String, envelopeId: EnvelopeId): String = {
+    val now = ZonedDateTime.now(ZoneOffset.UTC)
+    val withDates = dateFormat.replaceAllIn(
+      value,
+      token => Regex.quoteReplacement(DateTimeFormatter.ofPattern(token.group(1)).format(now))
+    )
+    withDates.replace("{envelopeId}", envelopeId.value)
   }
 }
 
@@ -90,7 +79,7 @@ class HandlebarsHttpApiModule(
     val mergedProfileAndDestinationHeaders = profileConfig.httpHeaders ++ destinationHttpHeaders
 
     val headers: Seq[(String, String)] = hc.extraHeaders ++ mergedProfileAndDestinationHeaders.map { case (k, v) =>
-      k -> HandlebarsHttpApiModule.resolveHeaderValue(v, envelopeId)
+      k -> HandlebarsHttpApiModule.getDynamicHeaderValue(v, envelopeId)
     }.toSeq ++
       auth
         .orElse(hc.authorization)

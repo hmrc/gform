@@ -50,20 +50,11 @@ class HandlebarsHttpApiSubmitterSpec
     "http-headers" -> Json.obj("correlationid" -> value)
   )
 
-  "An HTTP API header" should "resolve an envelope ID with or without surrounding text" in {
-    val envelopeId = EnvelopeId("ee71d445-ec30-4615-ba97-496bdf4b6792")
+  "An HTTP API header" should "accept bare literals for sync and async destinations" in {
     val json = destinationWithHeader("PEGA{envelopeId}.zip")
-    val sync = UploadableHandlebarsHttpApiDestination.reads.reads(json).get
-    val async = UploadableHandlebarsHttpApiDestination.asyncReads.reads(json).get
-
-    async.httpHeaders shouldBe sync.httpHeaders
-    sync.httpHeaders("correlationid") match {
-      case Constant(value) =>
-        HandlebarsHttpApiModule.resolveHeaderValue(value, envelopeId) shouldBe
-          "PEGAee71d445-ec30-4615-ba97-496bdf4b6792.zip"
-      case expr => fail(s"Expected a constant header value, got $expr")
-    }
-    HandlebarsHttpApiModule.resolveHeaderValue("{envelopeId}", envelopeId) shouldBe envelopeId.value
+    val expected = Map("correlationid" -> Constant("PEGA{envelopeId}.zip"))
+    UploadableHandlebarsHttpApiDestination.reads.reads(json).get.httpHeaders shouldBe expected
+    UploadableHandlebarsHttpApiDestination.asyncReads.reads(json).get.httpHeaders shouldBe expected
   }
 
   it should "still parse explicit expressions and reject malformed ones" in {
@@ -73,21 +64,20 @@ class HandlebarsHttpApiSubmitterSpec
     reads.reads(destinationWithHeader("${'gForm'")).isError shouldBe true
   }
 
-  it should "preserve date tokens and literal header values" in {
+  it should "replace supported tokens and leave other text unchanged" in {
     val envelopeId = EnvelopeId("envId")
-
-    HandlebarsHttpApiModule.resolveHeaderValue("{dateFormat('UTC')}", envelopeId) shouldBe "UTC"
-    HandlebarsHttpApiModule.resolveHeaderValue("{unrecognised}", envelopeId) shouldBe "unrecognised"
-    HandlebarsHttpApiModule.resolveHeaderValue("application/json", envelopeId) shouldBe "application/json"
-  }
-
-  it should "resolve multiple dynamic tokens without changing surrounding text" in {
-    val envelopeId = EnvelopeId("envId")
-
-    HandlebarsHttpApiModule.resolveHeaderValue(
-      "PEGA{envelopeId}-{dateFormat('UTC')}-{dateFormat(')}')}-{unknown}.zip",
-      envelopeId
-    ) shouldBe "PEGAenvId-UTC-)}-{unknown}.zip"
+    val cases = List(
+      "{envelopeId}"                                       -> "envId",
+      "{dateFormat('UTC')}"                                -> "UTC",
+      "PEGA{envelopeId}-{dateFormat('UTC')}-{unknown}.zip" -> "PEGAenvId-UTC-{unknown}.zip",
+      "before-{dateFormat(')')}-{envelopeId}"              -> "before-{dateFormat(')')}-envId",
+      "{unknown}"                                          -> "{unknown}"
+    )
+    cases.foreach { case (input, expected) =>
+      withClue(s"Header $input: ") {
+        HandlebarsHttpApiModule.getDynamicHeaderValue(input, envelopeId) shouldBe expected
+      }
+    }
   }
 
   private def submissionInfoGen: Gen[DestinationSubmissionInfo] =
