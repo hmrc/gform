@@ -529,6 +529,7 @@ object TextExtractor {
       List(Pure(DownField("errorShortNameStart")), Pure(DownField("acknowledgementSection"))),
       List(Pure(DownField("errorExample")), Pure(DownField("acknowledgementSection"))),
       List(Pure(DownField("title")), Pure(DownField("acknowledgementSection"))),
+      List(Pure(DownField("htmlReceiptHeader")), Pure(DownField("acknowledgementSection"))),
       List(Pure(DownField("label")), Pure(DownField("submitSection"))),
       List(Pure(DownField("taskLabel")), Pure(DownField("submitSection"))),
       Pure(DownField("header")) :: ackPdf,

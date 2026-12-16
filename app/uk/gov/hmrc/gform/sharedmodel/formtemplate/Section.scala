@@ -176,7 +176,8 @@ case class AcknowledgementSection(
   instructionPdf: Option[PdfCtx],
   displayFeedbackLink: Boolean,
   noPIITitle: Option[SmartString],
-  showBanner: Boolean
+  showBanner: Boolean,
+  htmlReceiptHeader: Option[SmartString]
 )
 
 object AcknowledgementSection {
@@ -196,7 +197,9 @@ object AcknowledgementSection {
       LeafExpr(path + "fields", t.fields) ++
       LeafExpr(path + "pdf", t.pdf) ++
       LeafExpr(path + "instructionPdf", t.instructionPdf) ++
-      LeafExpr(path + "noPIITitle", t.noPIITitle)
+      LeafExpr(path + "noPIITitle", t.noPIITitle) ++
+      LeafExpr(path + "htmlReceiptHeader", t.htmlReceiptHeader)
+
 }
 
 case class EnrolmentSection(

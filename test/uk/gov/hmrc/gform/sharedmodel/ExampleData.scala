@@ -129,7 +129,8 @@ trait ExampleAuthConfig extends DestinationGen {
       ),
       true,
       None,
-      true
+      true,
+      None
     )
 
   val decFormComponent = List(buildFormComponent("fieldInDeclarationSections", Value))
@@ -491,7 +492,8 @@ trait ExampleFormTemplate {
       None,
       true,
       None,
-      true
+      true,
+      None
     )
 
   def declarationSection =

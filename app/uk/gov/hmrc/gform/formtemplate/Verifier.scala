@@ -145,7 +145,8 @@ trait Verifier {
                .toEither
            )
       _ <- fromOptA(DestinationsValidator.validateRoboticsAsAttachment(formTemplate.destinations).toEither)
-      _ <- fromOptA(AcknowledgementValidator.validateNoPIITitle(formTemplate, allExpressions).toEither)
+      _ <- fromOptA(AcknowledgementValidator.validateNoPII(formTemplate, allExpressions).toEither)
+      _ <- fromOptA(AcknowledgementValidator.validateHtmlReceiptHeaderRequired(formTemplate).toEither)
       _ <- fromOptA(populateAtlValidator.validate(pages).toEither)
       _ <- fromOptA(populateAtlValidator.formDataRetrieveDoesNotContainPopulateAtl().toEither)
       _ <- fromOptA(

@@ -299,6 +299,9 @@
         "title": {
           "$ref": "#/$defs/stringOrEnCyObject"
         },
+        "htmlReceiptHeader": {
+          "$ref": "#/$defs/stringOrEnCyObject"
+        },
         "showReference": {
           "type": "boolean"
         },

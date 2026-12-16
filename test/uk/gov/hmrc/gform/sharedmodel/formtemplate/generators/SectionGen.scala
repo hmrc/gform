@@ -58,6 +58,7 @@ trait SectionGen {
       displayFeedbackLink <- PrimitiveGen.booleanGen
       nonPIITitle         <- Gen.option(smartStringGen)
       showBanner          <- PrimitiveGen.booleanGen
+      htmlReceiptHeader   <- Gen.option(smartStringGen)
     } yield AcknowledgementSection(
       title,
       description,
@@ -68,7 +69,8 @@ trait SectionGen {
       instructionPdf,
       displayFeedbackLink,
       nonPIITitle,
-      showBanner
+      showBanner,
+      htmlReceiptHeader
     )
 
   def pdfContextGen: Gen[PdfCtx] =

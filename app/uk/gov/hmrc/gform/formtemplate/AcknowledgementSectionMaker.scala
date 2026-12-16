@@ -31,6 +31,8 @@ class AcknowledgementSectionMaker(json: JsValue) {
   val shortName: Option[SmartString] = (json \ "shortName").asOpt[SmartString]
   val fields: List[FormComponent] = (json \ "fields").as[List[FormComponent]]
   val displayFeedbackLink: Boolean = (json \ "displayFeedbackLink").as[Boolean]
+  val optHtmlReceiptHeader: Opt[Option[SmartString]] =
+    toOpt((json \ "htmlReceiptHeader").validateOpt[SmartString], "/htmlReceiptHeader")
 
   val showReference: Opt[Boolean] = json \ "showReference" match {
     case JsDefined(JsTrue)  => Right(true)
@@ -65,10 +67,11 @@ class AcknowledgementSectionMaker(json: JsValue) {
 
   def optAcknowledgementSection(): Opt[AcknowledgementSection] =
     for {
-      sr         <- showReference
-      title      <- optTitle
-      noPIITitle <- optNoPIITitle
-      sb         <- showBanner
+      sr                <- showReference
+      title             <- optTitle
+      noPIITitle        <- optNoPIITitle
+      sb                <- showBanner
+      htmlReceiptHeader <- optHtmlReceiptHeader
     } yield AcknowledgementSection(
       title,
       description,
@@ -79,7 +82,8 @@ class AcknowledgementSectionMaker(json: JsValue) {
       acknowledgementSectionInstructionPdf,
       displayFeedbackLink,
       noPIITitle,
-      sb
+      sb,
+      htmlReceiptHeader
     )
 
   private def modifyFields(fields: List[FormComponent]): List[FormComponent] =
