@@ -75,6 +75,8 @@ object ExprSubstituter extends Substituter[ExprSubstitutions, FormTemplate] {
         case LastOption(_)                     => t
         case CountSelectedChoices(_)           => t
         case ChoicesCount(_)                   => t
+        case SpreadsheetColumnCtx(_, _)        => t
+        case CountIf(fcId, cond)               => CountIf(fcId, cond(substitutions))
         case TaskStatus(_)                     => t
         case DisplayAsEntered(_)               => t
         case LookupOps(expr, fn)               => LookupOps(substitute(substitutions, expr), fn)
@@ -112,8 +114,9 @@ object ExprSubstituter extends Substituter[ExprSubstitutions, FormTemplate] {
             case Some(Else(Expr2DateExpr(dExpr1), Expr2DateExpr(dExpr2))) => DateOrElse(dExpr1, dExpr2)
             case here                                                     => d
           }
-        case d @ DataRetrieveDateCtx(_, _) => d
-        case d @ DateValueExpr(_)          => d
+        case d @ DataRetrieveDateCtx(_, _)      => d
+        case d @ SpreadsheetColumnDateCtx(_, _) => d
+        case d @ DateValueExpr(_)               => d
         case DateExprWithOffset(dExpr, offset) =>
           loop(dExpr) match {
             case DateExprWithOffset(expr, innerOffset) => DateExprWithOffset(expr, innerOffset + offset)

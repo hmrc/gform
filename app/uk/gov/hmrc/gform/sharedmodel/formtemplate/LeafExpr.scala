@@ -92,6 +92,8 @@ final case class ExprWithPath(path: TemplatePath, expr: Expr) {
     case lastOption @ LastOption(_)               => ReferenceInfo.LastOptionExpr(path, lastOption) :: Nil
     case s @ CountSelectedChoices(_)              => ReferenceInfo.CountSelectedChoicesExpr(path, s) :: Nil
     case c @ ChoicesCount(_)                      => ReferenceInfo.ChoicesCountExpr(path, c) :: Nil
+    case b @ SpreadsheetColumnCtx(_, _)           => ReferenceInfo.SpreadsheetColumnExpr(path, b) :: Nil
+    case c @ CountIf(_, cond)                     => ReferenceInfo.CountIfExpr(path, c) :: booleanExprRefInfo(cond)
     case t @ TaskStatus(_)                        => ReferenceInfo.TaskStatusExpr(path, t) :: Nil
     case c @ DisplayAsEntered(_)                  => ReferenceInfo.DisplayAsEnteredExpr(path, c) :: Nil
     case l @ LookupOps(expr, _)                   => ReferenceInfo.LookupOpsExpr(path, l) :: toReferenceInfo(expr)

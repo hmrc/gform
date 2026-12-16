@@ -118,6 +118,10 @@ object IsTextArea {
   def unapply(fc: FormComponent): Option[TextArea] = fc.`type`.cast[TextArea]
 }
 
+object IsBulkUpload {
+  def unapply(fc: FormComponent): Option[BulkUpload] = fc.`type`.cast[BulkUpload]
+}
+
 object IsChoice {
   def unapply(fc: FormComponent): Option[Choice] = fc.`type`.cast[Choice]
 }
