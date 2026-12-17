@@ -27,8 +27,9 @@ import play.api.libs.json._
 import uk.gov.hmrc.gform.config.{ AppConfig, NRSConnectorConfig }
 import uk.gov.hmrc.gform.core.{ FOpt, fromFutureA }
 import uk.gov.hmrc.gform.exceptions.UnexpectedState
-import uk.gov.hmrc.gform.sharedmodel.HandlebarsSchemaId
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ FormTemplate, FormTemplateRaw }
+import uk.gov.hmrc.gform.sharedmodel.{ HandlebarsSchemaId, LangADT }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ FormTemplate, FormTemplateRaw, IsInformationMessage }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.Destinations.DestinationList
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
@@ -40,6 +41,24 @@ class FormTemplatesControllerRequestHandlerTest extends AnyWordSpec with Matcher
   val saveHistory: FOpt[Unit] = EitherT(Future.successful(().asRight))
 
   val saveCache: FOpt[Unit] = EitherT(Future.successful(().asRight))
+
+  "preserve Markdown headings in acknowledgement info fields when parsing a template" in {
+    val markdown = "# Heading one\n## Heading two\n### Heading three\n#### Heading four"
+    val json = Json
+      .parse(validRequestBodyWithDestinations("hmrc", "${user.enrolledIdentifier}", Some(""""serviceId": "someId",""")))
+      .as[JsObject]
+    val acknowledgement = (json \ "acknowledgementSection").as[JsObject]
+    val field = (acknowledgement \ "fields").as[List[JsObject]].head + ("infoText" -> JsString(markdown))
+    val updated = json + ("acknowledgementSection"                                 -> (acknowledgement + ("fields" -> Json.arr(field))))
+
+    FormTemplate.transformAndReads(updated).get.destinations match {
+      case destinationList: DestinationList =>
+        destinationList.acknowledgementSection.fields.collect { case IsInformationMessage(info) =>
+          info.infoText.defaultRawValue(LangADT.En)
+        } shouldBe List(markdown)
+      case other => fail(s"Expected destination list, got $other")
+    }
+  }
 
   "handle a valid upsert request with Destinations section" in {
     withFixture(
