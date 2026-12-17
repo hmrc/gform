@@ -268,7 +268,8 @@ class FormTemplatesIT extends ITSpec with FormTemplateSample with BeforeAndAfter
       None,
       true,
       None,
-      true
+      true,
+      None
     )
     destinationList.declarationSection shouldBe Some(
       DeclarationSection(

@@ -1437,7 +1437,7 @@ object FormTemplateValidator {
       .merge
   }
 
-  private def collectDeep[T](value: Any)(pf: PartialFunction[Any, List[T]]): List[T] = value match {
+  private[formtemplate] def collectDeep[T](value: Any)(pf: PartialFunction[Any, List[T]]): List[T] = value match {
     case expr if pf.isDefinedAt(expr) => pf(expr)
     case values: Iterable[_] =>
       values.toList.flatMap { element =>

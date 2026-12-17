@@ -533,7 +533,8 @@ object Substituter {
       fields = t.fields(substitutions),
       pdf = t.pdf(substitutions),
       instructionPdf = t.instructionPdf(substitutions),
-      noPIITitle = t.noPIITitle(substitutions)
+      noPIITitle = t.noPIITitle(substitutions),
+      htmlReceiptHeader = t.htmlReceiptHeader(substitutions)
     )
 
   implicit def desIncludeIfValueSubstituter[A](implicit
