@@ -43,6 +43,7 @@ class FormComponentValidatorSpec extends Spec with ScalaCheckDrivenPropertyCheck
     val validator = PageValidator(
       ValidIf(Equals(FormCtx(FormComponentId("first")), FormCtx(FormComponentId("second")))),
       NonEmptyList.of(FormComponentId("first"), FormComponentId("second")),
+      toSmartString("Aria label"),
       toSmartString("The values must match", "Rhaid cyfateb")
     )
     val json = Json.toJson(validator)
@@ -50,7 +51,7 @@ class FormComponentValidatorSpec extends Spec with ScalaCheckDrivenPropertyCheck
     json.as[PageValidator] shouldBe validator
     verifyRead(
       validator,
-      """{"validIf":"${first=second}","fieldIds":["first","second"],"errorMessage":{"en":"The values must match","cy":"Rhaid cyfateb"}}"""
+      """{"validIf":"${first=second}","fieldIds":["first","second"],"ariaLabel":"Aria label","errorMessage":{"en":"The values must match","cy":"Rhaid cyfateb"}}"""
     )
   }
 
@@ -80,13 +81,14 @@ class FormComponentValidatorSpec extends Spec with ScalaCheckDrivenPropertyCheck
     val validator = PageValidator(
       ValidIf(IsTrue),
       NonEmptyList.one(FormComponentId("first")),
+      toSmartString("Aria label"),
       toSmartString("Enter more than 10")
     )
 
     verifyRoundTrip(validator)
     verifyRead(
       validator,
-      """{"validIf":"${true}","fieldIds":["first"],"errorMessage":"Enter more than 10"}"""
+      """{"validIf":"${true}","fieldIds":["first"],"ariaLabel":"Aria label","errorMessage":"Enter more than 10"}"""
     )
   }
 
@@ -95,6 +97,7 @@ class FormComponentValidatorSpec extends Spec with ScalaCheckDrivenPropertyCheck
     val validator = PageValidator(
       ValidIf(IsTrue),
       NonEmptyList.of(FormComponentId("first"), FormComponentId("second")),
+      toSmartString("Aria label"),
       toSmartString("The values must match")
     )
 

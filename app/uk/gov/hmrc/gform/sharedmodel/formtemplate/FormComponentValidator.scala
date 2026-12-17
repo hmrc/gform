@@ -32,7 +32,12 @@ object FormComponentValidator {
 
 }
 
-case class PageValidator(validIf: ValidIf, fieldIds: NonEmptyList[FormComponentId], errorMessage: SmartString)
+case class PageValidator(
+  validIf: ValidIf,
+  fieldIds: NonEmptyList[FormComponentId],
+  ariaLabel: SmartString,
+  errorMessage: SmartString
+)
 
 object PageValidator {
 
@@ -42,6 +47,7 @@ object PageValidator {
 
   implicit val leafExprs: LeafExpr[PageValidator] = (path: TemplatePath, t: PageValidator) =>
     LeafExpr(path + "validIf", t.validIf) ++
+      LeafExpr(path + "ariaLabel", t.ariaLabel) ++
       LeafExpr(path + "errorMessage", t.errorMessage)
 
 }

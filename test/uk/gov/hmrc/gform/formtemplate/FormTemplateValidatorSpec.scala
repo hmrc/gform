@@ -116,6 +116,7 @@ class FormTemplateValidatorSpec
             uk.gov.hmrc.gform.sharedmodel.formtemplate.PageValidator(
               ValidIf(Equals(Constant("a"), Constant("b"))),
               NonEmptyList.fromListUnsafe(ids.map(FormComponentId.apply)),
+              toSmartString("Aria label"),
               toSmartString("Shared error")
             )
           )

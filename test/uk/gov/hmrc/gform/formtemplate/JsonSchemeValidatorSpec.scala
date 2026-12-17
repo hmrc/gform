@@ -235,6 +235,7 @@ class JsonSchemeValidatorSpec extends FunSuite {
           "validators": [{
             "validIf": "$${first > 10}",
             "fieldIds": ["first"],
+            "ariaLabel": "First",
             "errorMessage": "Enter more than 10"
           }]
         }]

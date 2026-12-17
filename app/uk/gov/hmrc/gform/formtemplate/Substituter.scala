@@ -326,6 +326,7 @@ object Substituter {
   ): Substituter[A, PageValidator] = (substitutions, t) =>
     t.copy(
       validIf = t.validIf(substitutions),
+      ariaLabel = t.ariaLabel(substitutions),
       errorMessage = t.errorMessage(substitutions)
     )
 

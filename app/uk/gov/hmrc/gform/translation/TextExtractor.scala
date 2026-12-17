@@ -381,6 +381,7 @@ object TextExtractor {
       Pure(DownField("caption")) :: root,
       Pure(DownField("continueLabel")) :: root,
       List(Pure(DownField("errorMessage")), TraverseArray, Pure(DownField("validators"))) ++ root,
+      List(Pure(DownField("ariaLabel")), TraverseArray, Pure(DownField("validators"))) ++ root,
       Pure(DownField("label")) :: confirmationQuestion,
       Pure(DownField("shortName")) :: confirmationQuestion,
       Pure(DownField("errorMessage")) :: confirmationQuestion,
@@ -423,6 +424,7 @@ object TextExtractor {
         DownField("rows")
       ) :: root,
       List(Pure(DownField("errorMessage")), TraverseArray, Pure(DownField("validators"))) ++ root,
+      List(Pure(DownField("ariaLabel")), TraverseArray, Pure(DownField("validators"))) ++ root,
       List(TraverseArray, Pure(DownField("choices"))) ++ root,
       List(Pure(DownField("hint")), TraverseArray, Pure(DownField("choices"))) ++ root,
       List(Pure(DownField("summaryValue")), TraverseArray, Pure(DownField("choices"))) ++ root,

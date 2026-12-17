@@ -36,6 +36,7 @@ class SubstituteBooleanExprsSuite extends FunSuite with FormTemplateSupport {
     val validator = PageValidator(
       ValidIf(condition),
       NonEmptyList.of(FormComponentId("first"), FormComponentId("second")),
+      uk.gov.hmrc.gform.Helpers.toSmartString("Aria label"),
       uk.gov.hmrc.gform.sharedmodel.SmartString.SmartStringCond(
         List(condition -> uk.gov.hmrc.gform.Helpers.toSmartString("Shared error").internals.head),
         uk.gov.hmrc.gform.Helpers.toSmartString("Other error").internals.head

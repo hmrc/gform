@@ -134,6 +134,7 @@ class SubstituteExpressionsSuite extends FunSuite with FormTemplateSupport {
         |    "validators": [{
         |      "validIf": "${total > 10}",
         |      "fieldIds": ["second", "first"],
+        |      "ariaLabel": "Total",
         |      "errorMessage": "Total must be more than 10. It was ${total}"
         |    }]
         |  }],
