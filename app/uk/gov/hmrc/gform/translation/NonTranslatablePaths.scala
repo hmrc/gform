@@ -18,7 +18,7 @@ package uk.gov.hmrc.gform.translation
 
 import io.circe._
 import uk.gov.hmrc.gform.core.parsers.SummaryListParser
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ FormCtx, MiniSummaryListValue }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.MiniSummaryListValue
 
 object NonTranslatablePaths {
 
@@ -37,7 +37,7 @@ object NonTranslatablePaths {
               valueCursor.focus.flatMap(_.asString) match {
                 case Some(keyValue) =>
                   SummaryListParser.validate(keyValue) match {
-                    case Right(MiniSummaryListValue.Reference(FormCtx(_))) =>
+                    case Right(MiniSummaryListValue.Reference(_)) =>
                       List(valueCursor.pathString)
                     case _ => Nil
                   }

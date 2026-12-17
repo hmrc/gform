@@ -18,12 +18,12 @@ package uk.gov.hmrc.gform.core.parsers
 
 import uk.gov.hmrc.gform.core.Opt
 
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ FormComponentId, FormCtx, MiniSummaryListValue }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ FormComponentId, MiniSummaryListValue, ScopedExpr }
 
 trait SummaryListParser extends ValueParser {
   val parser: Parser[MiniSummaryListValue] = FormComponentId.unanchoredIdValidation ^^ { field =>
-    MiniSummaryListValue.Reference(FormCtx(FormComponentId(field)))
-  } | expr ^^ { field => MiniSummaryListValue.AnyExpr(field.rewrite) }
+    MiniSummaryListValue.Reference(FormComponentId(field))
+  } | expr ^^ { field => MiniSummaryListValue.AnyExpr(ScopedExpr.normal(field.rewrite)) }
 }
 
 object SummaryListParser extends SummaryListParser with ParsingHelper {

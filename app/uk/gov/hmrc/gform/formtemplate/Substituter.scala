@@ -34,6 +34,14 @@ object Substituter {
 
   def apply[A, T](implicit substituter: Substituter[A, T]): Substituter[A, T] = substituter
 
+  implicit def scopedExprSubstituter[A](implicit ev: Substituter[A, Expr]): Substituter[A, ScopedExpr] =
+    (substitutions, t) => t.map(e => ev.substitute(substitutions, e))
+
+  implicit def scopedBooleanExprSubstituter[A](implicit
+    ev: Substituter[A, BooleanExpr]
+  ): Substituter[A, ScopedBooleanExpr] =
+    (substitutions, t) => t.map(e => ev.substitute(substitutions, e))
+
   implicit def nonEmptyListSubstituter[A, T](implicit ev: Substituter[A, T]): Substituter[A, NonEmptyList[T]] =
     new Substituter[A, NonEmptyList[T]] {
       def substitute(substitutions: A, ts: NonEmptyList[T]): NonEmptyList[T] = {
@@ -671,7 +679,7 @@ object Substituter {
   ): Substituter[A, EmailParameter] = (substitutions, t) => t.copy(value = t.value(substitutions))
 
   implicit def expressionOutputSubstituter[A](implicit
-    ev: Substituter[A, Expr]
+    ev: Substituter[A, ScopedExpr]
   ): Substituter[A, ExpressionOutput] = (substitutions, t) => {
     t.copy(
       lookup = t.lookup.view.mapValues(expr => expr(substitutions)).toMap

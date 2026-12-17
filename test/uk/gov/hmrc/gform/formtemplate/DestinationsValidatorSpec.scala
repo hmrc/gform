@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.gform.formtemplate
 
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ScopedBooleanExpr, ScopedExpr }
 import cats.data.NonEmptyList
 import cats.syntax.eq._
 import org.scalatest.prop.Tables.Table
@@ -123,7 +124,9 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
 
   "validateDestinationIncludeIfs" should "return an error when destinations have the different type of includeIf statements" in {
     val destinations = NonEmptyList.of(
-      hmrcDms.copy(includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))),
+      hmrcDms.copy(includeIf =
+        IncludeIfValue(IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldA")), Constant("1")))))
+      ),
       hmrcDms.copy(includeIf = HandlebarValue("${empName = ''}"))
     )
 
@@ -136,8 +139,12 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
 
   "validateDestinationIncludeIfs" should "pass validation when both are includeIf statement" in {
     val destinations = NonEmptyList.of(
-      hmrcDms.copy(includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))),
-      hmrcDms.copy(includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldA")), Constant("2")))))
+      hmrcDms.copy(includeIf =
+        IncludeIfValue(IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldA")), Constant("1")))))
+      ),
+      hmrcDms.copy(includeIf =
+        IncludeIfValue(IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldA")), Constant("2")))))
+      )
     )
 
     DestinationsValidator.validateDestinationIncludeIfs(destinationList.copy(destinations = destinations)) should be(
@@ -160,7 +167,9 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
     val destinations = NonEmptyList.of(
       hmrcDms.copy(includeIf = HandlebarValue("{{isNotNull empName}}")),
       hmrcDms.copy(includeIf = HandlebarValue("{{isNull empName}}")),
-      dataStore.copy(includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldA")), Constant("1")))))
+      dataStore.copy(includeIf =
+        IncludeIfValue(IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldA")), Constant("1")))))
+      )
     )
 
     DestinationsValidator.validateDestinationIncludeIfs(destinationList.copy(destinations = destinations)) should be(
@@ -207,7 +216,7 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
       (
         NonEmptyList.of(
           hmrcDms,
-          hmrcDms.copy(routing = Caseflow, caseId = Some(Constant("expr")))
+          hmrcDms.copy(routing = Caseflow, caseId = Some(ScopedExpr.normal(Constant("expr"))))
         ),
         Invalid(
           "hmrcDms destinations must all have submissionPrefix if there is a mixture of Caseflow, Pega and DMS routings."
@@ -216,7 +225,7 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
       (
         NonEmptyList.of(
           hmrcDms.copy(routing = Pega),
-          hmrcDms.copy(routing = Caseflow, caseId = Some(Constant("expr")))
+          hmrcDms.copy(routing = Caseflow, caseId = Some(ScopedExpr.normal(Constant("expr"))))
         ),
         Invalid(
           "hmrcDms destinations must all have submissionPrefix if there is a mixture of Caseflow, Pega and DMS routings."
@@ -234,7 +243,7 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
       (
         NonEmptyList.of(
           hmrcDms.copy(routing = Pega, submissionPrefix = Some("P1")),
-          hmrcDms.copy(routing = Caseflow, caseId = Some(Constant("expr")))
+          hmrcDms.copy(routing = Caseflow, caseId = Some(ScopedExpr.normal(Constant("expr"))))
         ),
         Invalid(
           "hmrcDms destinations must all have submissionPrefix if there is a mixture of Caseflow, Pega and DMS routings."
@@ -244,7 +253,8 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
         NonEmptyList.of(
           hmrcDms.copy(submissionPrefix = Some("P1")),
           hmrcDms.copy(routing = Pega, submissionPrefix = Some("P2")),
-          hmrcDms.copy(routing = Caseflow, caseId = Some(Constant("expr")), submissionPrefix = Some("P3"))
+          hmrcDms
+            .copy(routing = Caseflow, caseId = Some(ScopedExpr.normal(Constant("expr"))), submissionPrefix = Some("P3"))
         ),
         Valid
       ),
@@ -268,21 +278,21 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
       ("destinations", "expected"),
       (
         NonEmptyList.of(
-          hmrcDms.copy(routing = Caseflow, caseId = Some(Constant("expr")))
+          hmrcDms.copy(routing = Caseflow, caseId = Some(ScopedExpr.normal(Constant("expr"))))
         ),
         Valid
       ),
       (
         NonEmptyList.of(
-          hmrcDms.copy(routing = Caseflow, caseId = Some(Constant("expr"))),
+          hmrcDms.copy(routing = Caseflow, caseId = Some(ScopedExpr.normal(Constant("expr")))),
           hmrcDms
         ),
         Valid
       ),
       (
         NonEmptyList.of(
-          hmrcDms.copy(routing = Caseflow, caseId = Some(Constant("expr"))),
-          hmrcDms.copy(routing = Caseflow, caseId = Some(Constant("expr")))
+          hmrcDms.copy(routing = Caseflow, caseId = Some(ScopedExpr.normal(Constant("expr")))),
+          hmrcDms.copy(routing = Caseflow, caseId = Some(ScopedExpr.normal(Constant("expr"))))
         ),
         Valid
       ),
@@ -349,7 +359,9 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
           dataStore.copy(routing = SdesDestination.DataStore),
           dataStore.copy(
             routing = SdesDestination.DataStore,
-            includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))
+            includeIf = IncludeIfValue(
+              IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))
+            )
           )
         ),
         Invalid(
@@ -361,7 +373,9 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
           dataStore.copy(routing = SdesDestination.DataStoreScr),
           dataStore.copy(
             routing = SdesDestination.DataStoreScr,
-            includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))
+            includeIf = IncludeIfValue(
+              IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))
+            )
           )
         ),
         Invalid(
@@ -372,11 +386,15 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
         NonEmptyList.of(
           dataStore.copy(
             routing = SdesDestination.DataStore,
-            includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))
+            includeIf = IncludeIfValue(
+              IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))
+            )
           ),
           dataStore.copy(
             routing = SdesDestination.DataStore,
-            includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldB")), Constant("2"))))
+            includeIf = IncludeIfValue(
+              IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldB")), Constant("2"))))
+            )
           )
         ),
         Valid
@@ -385,11 +403,15 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
         NonEmptyList.of(
           dataStore.copy(
             routing = SdesDestination.DataStoreScr,
-            includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))
+            includeIf = IncludeIfValue(
+              IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))
+            )
           ),
           dataStore.copy(
             routing = SdesDestination.DataStoreScr,
-            includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldB")), Constant("2"))))
+            includeIf = IncludeIfValue(
+              IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldB")), Constant("2"))))
+            )
           )
         ),
         Valid
@@ -398,11 +420,15 @@ class DestinationsValidatorSpec extends Spec with ScalaCheckDrivenPropertyChecks
         NonEmptyList.of(
           dataStore.copy(
             routing = SdesDestination.DataStore,
-            includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))
+            includeIf = IncludeIfValue(
+              IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldA")), Constant("1"))))
+            )
           ),
           dataStore.copy(
             routing = SdesDestination.DataStoreScr,
-            includeIf = IncludeIfValue(IncludeIf(Equals(FormCtx(FormComponentId("fieldB")), Constant("2"))))
+            includeIf = IncludeIfValue(
+              IncludeIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("fieldB")), Constant("2"))))
+            )
           )
         ),
         Invalid(

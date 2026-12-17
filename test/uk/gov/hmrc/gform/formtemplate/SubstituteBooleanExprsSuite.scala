@@ -34,11 +34,13 @@ class SubstituteBooleanExprsSuite extends FunSuite with FormTemplateSupport {
     val condition = TopLevelRef(BooleanExprId("sharedCheck"))
     val resolved = GreaterThan(FormCtx("first"), Constant("10"))
     val validator = PageValidator(
-      ValidIf(condition),
+      ValidIf(ScopedBooleanExpr.normal(condition)),
       NonEmptyList.of(FormComponentId("first"), FormComponentId("second")),
       uk.gov.hmrc.gform.Helpers.toSmartString("Aria label"),
       uk.gov.hmrc.gform.sharedmodel.SmartString.SmartStringCond(
-        List(condition -> uk.gov.hmrc.gform.Helpers.toSmartString("Shared error").internals.head),
+        List(
+          ScopedBooleanExpr.normal(condition) -> uk.gov.hmrc.gform.Helpers.toSmartString("Shared error").internals.head
+        ),
         uk.gov.hmrc.gform.Helpers.toSmartString("Other error").internals.head
       )
     )
@@ -54,12 +56,12 @@ class SubstituteBooleanExprsSuite extends FunSuite with FormTemplateSupport {
     )
     val result = SectionHelper.pages(substituted.formKind.allSections).head.validators.get.head
 
-    assertEquals(result.validIf, ValidIf(resolved))
+    assertEquals(result.validIf, ValidIf(ScopedBooleanExpr.normal(resolved)))
     assertEquals(result.fieldIds, validator.fieldIds)
     assertEquals(
       result.errorMessage,
       uk.gov.hmrc.gform.sharedmodel.SmartString.SmartStringCond(
-        List(resolved -> validator.errorMessage.internals.head),
+        List(ScopedBooleanExpr.normal(resolved) -> validator.errorMessage.internals.head),
         validator.errorMessage.internals.last
       )
     )
@@ -116,7 +118,7 @@ class SubstituteBooleanExprsSuite extends FunSuite with FormTemplateSupport {
       val sectionA = res.formKind.allSections.head
       sectionA match {
         case Section.NonRepeatingPage(page) =>
-          val expectedBooleanExpr = IncludeIf(GreaterThan(FormCtx("AAA"), Constant("0")))
+          val expectedBooleanExpr = IncludeIf(ScopedBooleanExpr.normal(GreaterThan(FormCtx("AAA"), Constant("0"))))
           assertEquals(page.includeIf, Some(expectedBooleanExpr))
         case unexpectedSection => fail(s"Unexpected Section $unexpectedSection")
       }
@@ -124,7 +126,11 @@ class SubstituteBooleanExprsSuite extends FunSuite with FormTemplateSupport {
       sectionB match {
         case Section.NonRepeatingPage(page) =>
           val expectedBooleanExpr =
-            IncludeIf(And(GreaterThan(FormCtx("AAA"), Constant("0")), LessThan(FormCtx("AAA"), Constant("100"))))
+            IncludeIf(
+              ScopedBooleanExpr.normal(
+                And(GreaterThan(FormCtx("AAA"), Constant("0")), LessThan(FormCtx("AAA"), Constant("100")))
+              )
+            )
           assertEquals(page.includeIf, Some(expectedBooleanExpr))
         case unexpectedSection => fail(s"Unexpected Section $unexpectedSection")
       }

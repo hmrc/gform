@@ -320,7 +320,7 @@ class MetadataXmlSpec extends Spec {
         DestinationId("TestHmrcDmsId"),
         Dms,
         "some-id",
-        Constant("TestHmrcDmsCustomerId"),
+        ScopedExpr.normal(Constant("TestHmrcDmsCustomerId")),
         "some-classification-type",
         "some-business-area",
         DestinationIncludeIf.HandlebarValue(""),
@@ -346,7 +346,7 @@ class MetadataXmlSpec extends Spec {
         DestinationId("TestHmrcDmsId"),
         Caseflow,
         "some-id",
-        Constant("TestHmrcDmsCustomerId"),
+        ScopedExpr.normal(Constant("TestHmrcDmsCustomerId")),
         "some-classification-type",
         "some-business-area",
         DestinationIncludeIf.HandlebarValue(""),
@@ -361,7 +361,7 @@ class MetadataXmlSpec extends Spec {
         None,
         None,
         None,
-        Some(Constant("caseflowId"))
+        Some(ScopedExpr.normal(Constant("caseflowId")))
       )
     )
   }
@@ -372,7 +372,7 @@ class MetadataXmlSpec extends Spec {
         DestinationId("TestHmrcDmsId"),
         Dms,
         "some-id",
-        Constant("TestHmrcDmsCustomerId"),
+        ScopedExpr.normal(Constant("TestHmrcDmsCustomerId")),
         "some-classification-type",
         "some-business-area",
         DestinationIncludeIf.HandlebarValue(""),
@@ -398,7 +398,7 @@ class MetadataXmlSpec extends Spec {
         DestinationId("TestHmrcDmsId"),
         Dms,
         "some-id",
-        Constant("TestHmrcDmsCustomerId"),
+        ScopedExpr.normal(Constant("TestHmrcDmsCustomerId")),
         "some-classification-type",
         "some-business-area",
         DestinationIncludeIf.HandlebarValue(""),
@@ -424,7 +424,7 @@ class MetadataXmlSpec extends Spec {
         DestinationId("TestHmrcDmsId"),
         Dms,
         "some-id",
-        Constant("TestHmrcDmsCustomerId"),
+        ScopedExpr.normal(Constant("TestHmrcDmsCustomerId")),
         "some-classification-type",
         "some-business-area",
         DestinationIncludeIf.HandlebarValue(""),

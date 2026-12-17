@@ -33,7 +33,7 @@ object DependencyGraph {
 
     def fromFormComponent(fc: FormComponent): Graph[FormComponentId, DiEdge] = {
       def fcIds(fc: FormComponent): List[FormComponentId] = fc match {
-        case HasExpr(SingleExpr(expr)) => eval(expr)
+        case HasExpr(SingleExpr(expr)) => eval(expr.expr)
         case _                         => List.empty
       }
       fcIds(fc).map(fc.id ~> _).foldLeft(emptyGraph)(_ union Set(_))

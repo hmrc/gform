@@ -58,7 +58,7 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
       (
         createTextObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           None,
           IsNotUpperCase,
           removeSpaces = false,
@@ -68,12 +68,12 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
           None,
           Json.obj()
         ),
-        Text(textConstraint, expr).asRight
+        Text(textConstraint, ScopedExpr.normal(expr)).asRight
       ),
       (
         createTextObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           None,
           IsUpperCase,
           removeSpaces = false,
@@ -83,12 +83,12 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
           None,
           Json.obj()
         ),
-        Text(textConstraint, expr, defaultDisplayWidth, IsUpperCase).asRight
+        Text(textConstraint, ScopedExpr.normal(expr), defaultDisplayWidth, IsUpperCase).asRight
       ),
       (
         createTextObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           Some("xs"),
           IsNotUpperCase,
           removeSpaces = false,
@@ -98,12 +98,12 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
           None,
           Json.obj()
         ),
-        Text(textConstraint, expr, xsDisplayWidth).asRight
+        Text(textConstraint, ScopedExpr.normal(expr), xsDisplayWidth).asRight
       ),
       (
         createTextObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           Some("xs"),
           IsUpperCase,
           removeSpaces = false,
@@ -113,12 +113,12 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
           None,
           Json.obj()
         ),
-        Text(textConstraint, expr, xsDisplayWidth, IsUpperCase).asRight
+        Text(textConstraint, ScopedExpr.normal(expr), xsDisplayWidth, IsUpperCase).asRight
       ),
       (
         createTextObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           Some("xs"),
           IsNotUpperCase,
           removeSpaces = false,
@@ -128,12 +128,17 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
           None,
           Json.obj()
         ),
-        Text(textConstraint, expr, xsDisplayWidth, prefix = Some(toSmartString("prefixTest"))).asRight
+        Text(
+          textConstraint,
+          ScopedExpr.normal(expr),
+          xsDisplayWidth,
+          prefix = Some(toSmartString("prefixTest"))
+        ).asRight
       ),
       (
         createTextObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           Some("xs"),
           IsNotUpperCase,
           removeSpaces = false,
@@ -145,7 +150,7 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
         ),
         Text(
           textConstraint,
-          expr,
+          ScopedExpr.normal(expr),
           xsDisplayWidth,
           prefix = Some(toSmartString("prefixTest")),
           suffix = Some(toSmartString("suffixTest")),
@@ -155,7 +160,7 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
       (
         createTextObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           Some("xs"),
           IsNotUpperCase,
           removeSpaces = false,
@@ -167,7 +172,7 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
         ),
         Text(
           textConstraint,
-          expr,
+          ScopedExpr.normal(expr),
           xsDisplayWidth,
           prefix = Some(toSmartString("prefixTest")),
           suffix = Some(toSmartString("suffixTest")),
@@ -186,7 +191,7 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
       (
         createTextAreaObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           None,
           true,
           None,
@@ -194,12 +199,12 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
           defaultDisplayCharCount,
           Json.obj()
         ),
-        TextArea(textConstraint, expr, defaultDisplayWidth, dataThreshold = None).asRight
+        TextArea(textConstraint, ScopedExpr.normal(expr), defaultDisplayWidth, dataThreshold = None).asRight
       ),
       (
         createTextAreaObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           Some("xs"),
           true,
           Some(10),
@@ -207,12 +212,12 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
           defaultDisplayCharCount,
           Json.obj()
         ),
-        TextArea(textConstraint, expr, xsDisplayWidth, dataThreshold = Some(10)).asRight
+        TextArea(textConstraint, ScopedExpr.normal(expr), xsDisplayWidth, dataThreshold = Some(10)).asRight
       ),
       (
         createTextAreaObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           Some("xs"),
           true,
           None,
@@ -220,12 +225,12 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
           defaultDisplayCharCount,
           Json.obj()
         ),
-        TextArea(textConstraint, expr, xsDisplayWidth, 10, dataThreshold = None).asRight
+        TextArea(textConstraint, ScopedExpr.normal(expr), xsDisplayWidth, 10, dataThreshold = None).asRight
       ),
       (
         createTextAreaObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           None,
           true,
           None,
@@ -233,12 +238,18 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
           false,
           Json.obj()
         ),
-        TextArea(textConstraint, expr, defaultDisplayWidth, displayCharCount = false, dataThreshold = None).asRight
+        TextArea(
+          textConstraint,
+          ScopedExpr.normal(expr),
+          defaultDisplayWidth,
+          displayCharCount = false,
+          dataThreshold = None
+        ).asRight
       ),
       (
         createTextAreaObject(
           TextFormat(textConstraint),
-          Some(TextExpression(expr)),
+          Some(TextExpression(ScopedExpr.normal(expr))),
           None,
           true,
           None,
@@ -246,7 +257,7 @@ class FormComponentMakerServiceSpec extends Spec with TableDrivenPropertyChecks 
           true,
           Json.obj()
         ),
-        TextArea(textConstraint, expr, defaultDisplayWidth, dataThreshold = None).asRight
+        TextArea(textConstraint, ScopedExpr.normal(expr), defaultDisplayWidth, dataThreshold = None).asRight
       )
     )
     table.forEvery({ case (expected, result) => expected shouldBe result })

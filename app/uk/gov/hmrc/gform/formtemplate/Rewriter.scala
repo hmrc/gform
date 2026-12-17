@@ -452,19 +452,25 @@ trait Rewriter {
 
     val rewriteIncludeIfRules: Possible[List[(IncludeIf, IncludeIf)]] =
       includeIfs.traverse { includeIf =>
-        rewrite(includeIf.booleanExpr)
-          .map(booleanExpr => includeIf -> IncludeIf(booleanExpr)): Possible[(IncludeIf, IncludeIf)]
+        rewrite(includeIf.booleanExpr.expr)
+          .map(booleanExpr => includeIf -> IncludeIf(includeIf.booleanExpr.copy(expr = booleanExpr))): Possible[
+          (IncludeIf, IncludeIf)
+        ]
       }
     val rewriteValidIfRules: Possible[List[(ValidIf, ValidIf)]] =
       validIfs.traverse { validIf =>
-        rewrite(validIf.booleanExpr)
-          .map(booleanExpr => validIf -> ValidIf(booleanExpr)): Possible[(ValidIf, ValidIf)]
+        rewrite(validIf.booleanExpr.expr)
+          .map(booleanExpr => validIf -> ValidIf(validIf.booleanExpr.copy(expr = booleanExpr))): Possible[
+          (ValidIf, ValidIf)
+        ]
       }
 
     val rewriteRemoveItemIfRules: Possible[List[(RemoveItemIf, RemoveItemIf)]] =
       removeItemIfs.traverse { removeItemIf =>
-        rewrite(removeItemIf.booleanExpr)
-          .map(booleanExpr => removeItemIf -> RemoveItemIf(booleanExpr)): Possible[(RemoveItemIf, RemoveItemIf)]
+        rewrite(removeItemIf.booleanExpr.expr)
+          .map(booleanExpr =>
+            removeItemIf -> RemoveItemIf(removeItemIf.booleanExpr.copy(expr = booleanExpr))
+          ): Possible[(RemoveItemIf, RemoveItemIf)]
       }
 
     // Updating of FormTemplate with rewritten IfElse expression would be complex, so we are not going to do it.
@@ -515,14 +521,15 @@ trait Rewriter {
 
       def replaceValidator(validator: FormComponentValidator): FormComponentValidator =
         validator.copy(validIf =
-          if (disableValidIfs) ValidIf(IsTrue) else validIfRulesLookup.getOrElse(validator.validIf, validator.validIf)
+          if (disableValidIfs) ValidIf(ScopedBooleanExpr.normal(IsTrue))
+          else validIfRulesLookup.getOrElse(validator.validIf, validator.validIf)
         )
 
       def replacePageValidators(page: Page): Option[NonEmptyList[PageValidator]] =
         page.validators.map(
           _.map(validator =>
             validator.copy(validIf =
-              if (disableValidIfs) ValidIf(IsTrue)
+              if (disableValidIfs) ValidIf(ScopedBooleanExpr.normal(IsTrue))
               else validIfRulesLookup.getOrElse(validator.validIf, validator.validIf)
             )
           )
@@ -618,7 +625,11 @@ trait Rewriter {
       def replaceDesIncludeIf(desIncludeIfValue: DestinationIncludeIf) = desIncludeIfValue match {
         case s @ DestinationIncludeIf.HandlebarValue(_) => s
         case i @ DestinationIncludeIf.IncludeIfValue(includeIf) =>
-          i.copy(value = replaceIncludeIf(Some(includeIf), skipDisabledCheck = true).getOrElse(IncludeIf(IsTrue)))
+          i.copy(value =
+            replaceIncludeIf(Some(includeIf), skipDisabledCheck = true).getOrElse(
+              IncludeIf(ScopedBooleanExpr.normal(IsTrue))
+            )
+          )
       }
 
       def replaceRedirects(redirects: Option[NonEmptyList[RedirectCtx]]) =
@@ -645,7 +656,11 @@ trait Rewriter {
           drs.map { dr =>
             val updatedIf = (dr.`if`, replaceIncludeIf(includeIf)) match {
               case (Some(existingIf), Some(existingIncludeIf)) =>
-                Some(IncludeIf(And(existingIf.booleanExpr, existingIncludeIf.booleanExpr)))
+                Some(
+                  IncludeIf(
+                    ScopedBooleanExpr.normal(And(existingIf.booleanExpr.expr, existingIncludeIf.booleanExpr.expr))
+                  )
+                )
               case (None, Some(existingIncludeIf)) =>
                 Some(existingIncludeIf)
               case (Some(existingIf), None) =>

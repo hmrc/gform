@@ -133,7 +133,7 @@ object ExprSubstitutions extends Substitutions[ExpressionId, Expr] {
     val parsed: Opt[ValueExpr] = ValueParser.validate("${" + exprStr + "}")
 
     parsed match {
-      case Right(TextExpression(expr)) => Right(expr)
+      case Right(TextExpression(expr)) => Right(expr.expr)
       case Right(_)                    => Left(UnexpectedState("Wrong expression: " + exprStr))
       case Left(unexpectedState)       => Left(unexpectedState)
     }

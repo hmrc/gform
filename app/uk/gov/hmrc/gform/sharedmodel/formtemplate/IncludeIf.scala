@@ -19,14 +19,15 @@ package uk.gov.hmrc.gform.sharedmodel.formtemplate
 import play.api.libs.json._
 import uk.gov.hmrc.gform.sharedmodel.booleanParser.booleanExprParser
 
-case class IncludeIf(booleanExpr: BooleanExpr) extends AnyVal
+case class IncludeIf(booleanExpr: ScopedBooleanExpr) extends AnyVal
 
 object IncludeIf {
 
-  private val templateReads: Reads[IncludeIf] = Reads(json => booleanExprParser(json).map(IncludeIf.apply))
+  private val templateReads: Reads[IncludeIf] =
+    Reads(json => booleanExprParser(json).map(be => IncludeIf(ScopedBooleanExpr.normal(be))))
 
   implicit val format: OFormat[IncludeIf] = OFormatWithTemplateReadFallback(templateReads)
 
-  implicit val leafExprs: LeafExpr[IncludeIf] = (path: TemplatePath, t: IncludeIf) => LeafExpr(path, t.booleanExpr)
+  implicit val leafExprs: LeafExpr[IncludeIf] = (path: TemplatePath, t: IncludeIf) => LeafExpr(path, t.booleanExpr.expr)
 
 }

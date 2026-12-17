@@ -18,7 +18,7 @@ package uk.gov.hmrc.gform.core.parsers
 
 import uk.gov.hmrc.gform.Spec
 import uk.gov.hmrc.gform.exceptions.UnexpectedState
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ CsvColumnName, FormComponentId, FormCtx }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ CsvColumnName, FormComponentId, FormCtx, ScopedExpr }
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.SelectionCriteriaValue.{ SelectionCriteriaExpr, SelectionCriteriaReference, SelectionCriteriaSimpleValue }
 
 class SelectionCriteriaParserSpec extends Spec {
@@ -28,14 +28,14 @@ class SelectionCriteriaParserSpec extends Spec {
   "FormCtx Expr" should "be parsed successfully" in {
     val res = validate("${travelMethod}")
 
-    res.toOption.value should be(SelectionCriteriaExpr(FormCtx(FormComponentId("travelMethod"))))
+    res.toOption.value should be(SelectionCriteriaExpr(ScopedExpr.normal(FormCtx(FormComponentId("travelMethod")))))
   }
 
   "FormCtx Expr and csv column name" should "be parsed successfully" in {
     val res = validate("country.CountryCode")
 
     res.toOption.value should be(
-      SelectionCriteriaReference(FormCtx(FormComponentId("country")), CsvColumnName("CountryCode"))
+      SelectionCriteriaReference(ScopedExpr.normal(FormCtx(FormComponentId("country"))), CsvColumnName("CountryCode"))
     )
   }
 

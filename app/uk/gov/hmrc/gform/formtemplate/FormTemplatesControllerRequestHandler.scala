@@ -28,7 +28,7 @@ import uk.gov.hmrc.gform.config.FileInfoConfig
 import uk.gov.hmrc.gform.core.{ FOpt, Opt, fromOptA, success }
 import uk.gov.hmrc.gform.exceptions.UnexpectedState
 import uk.gov.hmrc.gform.history.FormTemplateHistory
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ Default, Expr, ExpressionOutput, FormCategory, FormComponentId, FormTemplate, FormTemplateId, FormTemplateRaw, SummarySection, TopLevelRef }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ Default, ExpressionOutput, FormCategory, FormComponentId, FormTemplate, FormTemplateId, FormTemplateRaw, ScopedExpr, SummarySection, TopLevelRef }
 
 trait RequestHandlerAlg[F[_]] {
   def handleRequest(templateRaw: FormTemplateRaw, updateHistory: Boolean): F[Unit]
@@ -59,7 +59,7 @@ class FormTemplatesControllerRequestHandler[F[_]](
             exprSubstitutions
           )
       } yield {
-        val email = exprSubstitutions.expressions.get(ExpressionId("email"))
+        val email = exprSubstitutions.expressions.get(ExpressionId("email")).map(ScopedExpr.normal)
         (
           formTemplate.copy(emailExpr = email, expressionsOutput = expressionsOutput),
           exprSubstitutions,
@@ -100,14 +100,14 @@ class FormTemplatesControllerRequestHandler[F[_]](
       .traverse { case (expressionId, _) =>
         lookup
           .get(expressionId)
-          .fold[Opt[(ExpressionId, Expr)]](
+          .fold[Opt[(ExpressionId, ScopedExpr)]](
             Left(
               UnexpectedState(
                 s"ExpressionId: '${expressionId.id}' defined in expressionsOutput doesn't exist in expressions"
               )
             )
           ) { expr =>
-            Right(expressionId -> expr)
+            Right(expressionId -> ScopedExpr.normal(expr))
           }
       }
       .map(tuples => ExpressionOutput(tuples.toMap))

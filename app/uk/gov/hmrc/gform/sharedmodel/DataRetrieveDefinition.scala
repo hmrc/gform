@@ -24,7 +24,7 @@ import uk.gov.hmrc.gform.core.parsers.ValueParser
 import uk.gov.hmrc.gform.exceptions.UnexpectedState
 import uk.gov.hmrc.gform.formtemplate.AddToListId
 import uk.gov.hmrc.gform.sharedmodel.DataRetrieve.AttrType
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ADTFormat, Expr, FormComponentId, IncludeIf }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ADTFormat, FormComponentId, IncludeIf, ScopedExpr }
 
 final case class DataRetrieveDefinitions(
   definitions: List[DataRetrieveDefinition]
@@ -1335,19 +1335,19 @@ object DataRetrieveDefinitions {
 
     def getPopulateAtl(jsonOpt: Option[PopulateAtlJson]): Opt[Option[PopulateATL]] = {
 
-      def getMappings(json: PopulateAtlJson): Either[UnexpectedState, Map[FormComponentId, Expr]] = {
+      def getMappings(json: PopulateAtlJson): Either[UnexpectedState, Map[FormComponentId, ScopedExpr]] = {
         val seqOfOptExpressions = json.mapping.toSeq.map { case (key, value) =>
           FormComponentId(key) -> ValueParser.validateWithParser(value, ValueParser.expr)
         }
 
         val (errors, exprs) =
           seqOfOptExpressions.foldLeft(
-            (Seq(): Seq[(FormComponentId, UnexpectedState)], Seq(): Seq[(FormComponentId, Expr)])
+            (Seq(): Seq[(FormComponentId, UnexpectedState)], Seq(): Seq[(FormComponentId, ScopedExpr)])
           ) {
             case ((errorsAcc, acc), (key, Left(unexpectedState))) =>
               (errorsAcc :+ (key -> unexpectedState)) -> acc
             case ((errorsAcc, acc), (key, Right(expr))) =>
-              errorsAcc -> (acc :+ (key -> expr))
+              errorsAcc -> (acc :+ (key -> ScopedExpr.normal(expr)))
           }
 
         errors match {
@@ -1401,7 +1401,7 @@ object DataRetrieveDefinitions {
             .flatMap { paramStrExpr =>
               ValueParser.validateWithParser(paramStrExpr, ValueParser.expr)
             }
-            .map(expr => ParamExpr(parameter, expr))
+            .map(expr => ParamExpr(parameter, ScopedExpr.normal(expr)))
         }
       `if`                <- DataRetrieve.optOption[IncludeIf](json, "if")
       maxFailedAttempts   <- DataRetrieve.optOption[Int](json, "maxFailedAttempts")

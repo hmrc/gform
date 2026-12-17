@@ -24,7 +24,7 @@ import play.api.libs.ws.BodyWritable
 import play.api.test.Helpers.{ await, defaultAwaitTimeout }
 import uk.gov.hmrc.gform.sharedmodel.PdfContent
 import uk.gov.hmrc.gform.sharedmodel.form.{ EnvelopeId, FormId }
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.Constant
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ Constant, ScopedExpr }
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations._
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.generators.DestinationGen
 import uk.gov.hmrc.gform.sharedmodel.structuredform.StructuredFormValue
@@ -52,7 +52,7 @@ class HandlebarsHttpApiSubmitterSpec
 
   "An HTTP API header" should "accept bare literals for sync and async destinations" in {
     val json = destinationWithHeader("PEGA{envelopeId}.zip")
-    val expected = Map("correlationid" -> Constant("PEGA{envelopeId}.zip"))
+    val expected = Map("correlationid" -> ScopedExpr.normal(Constant("PEGA{envelopeId}.zip")))
     UploadableHandlebarsHttpApiDestination.reads.reads(json).get.httpHeaders shouldBe expected
     UploadableHandlebarsHttpApiDestination.asyncReads.reads(json).get.httpHeaders shouldBe expected
   }
@@ -60,7 +60,9 @@ class HandlebarsHttpApiSubmitterSpec
   it should "still parse explicit expressions and reject malformed ones" in {
     val reads = UploadableHandlebarsHttpApiDestination.reads
 
-    reads.reads(destinationWithHeader("${'gForm'}")).get.httpHeaders("correlationid") shouldBe Constant("gForm")
+    reads.reads(destinationWithHeader("${'gForm'}")).get.httpHeaders("correlationid") shouldBe ScopedExpr.normal(
+      Constant("gForm")
+    )
     reads.reads(destinationWithHeader("${'gForm'")).isError shouldBe true
   }
 

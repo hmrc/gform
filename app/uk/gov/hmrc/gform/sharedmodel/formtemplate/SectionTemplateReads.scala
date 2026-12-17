@@ -63,7 +63,7 @@ object SectionTemplateReads {
       } yield Section.RepeatingPage(page, repeats)
   }
 
-  private def readRepeatsRangeOrRepeats(json: JsValue): JsResult[Expr] =
+  private def readRepeatsRangeOrRepeats(json: JsValue): JsResult[ScopedExpr] =
     for {
       (oRepeatsMin, oRepeatsMax) <- readRepeatsRange(json)
       oRepeats                   <- readRepeats(json)
@@ -83,5 +83,5 @@ object SectionTemplateReads {
       repeatsMax <- (json \ "repeatsMax").validateOpt[TextExpression].map(_.map(_.expr))
     } yield (repeatsMin, repeatsMax)
 
-  private def readRepeats(json: JsValue) = (json \ "repeats").validateOpt[Expr]
+  private def readRepeats(json: JsValue) = (json \ "repeats").validateOpt[Expr].map(_.map(ScopedExpr.normal))
 }

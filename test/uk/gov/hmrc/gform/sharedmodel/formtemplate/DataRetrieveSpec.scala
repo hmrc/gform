@@ -82,11 +82,11 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
       List(
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("sortCode", List("account"), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("sortCodeExpr"))
+          ScopedExpr.normal(FormCtx(FormComponentId("sortCodeExpr")))
         ),
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("accountNumber", List("account"), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("accountNumberExpr"))
+          ScopedExpr.normal(FormCtx(FormComponentId("accountNumberExpr")))
         )
       ),
       None,
@@ -191,15 +191,15 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
       List(
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("sortCode", List("account"), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("sortCode"))
+          ScopedExpr.normal(FormCtx(FormComponentId("sortCode")))
         ),
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("accountNumber", List("account"), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("accountNumber"))
+          ScopedExpr.normal(FormCtx(FormComponentId("accountNumber")))
         ),
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("companyName", List("business"), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("companyName"))
+          ScopedExpr.normal(FormCtx(FormComponentId("companyName")))
         )
       ),
       None,
@@ -354,7 +354,7 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
       List(
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("companyNumber", List(), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("companyNumber"))
+          ScopedExpr.normal(FormCtx(FormComponentId("companyNumber")))
         )
       ),
       None,
@@ -413,7 +413,7 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
       List(
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("companyNumber", List(), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("companyNumber"))
+          ScopedExpr.normal(FormCtx(FormComponentId("companyNumber")))
         )
       ),
       None,
@@ -525,7 +525,7 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
       List(
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("companyNumber", List(), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("companyNumber"))
+          ScopedExpr.normal(FormCtx(FormComponentId("companyNumber")))
         )
       ),
       None,
@@ -570,7 +570,7 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
       List(
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("nino", List(), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("nino"))
+          ScopedExpr.normal(FormCtx(FormComponentId("nino")))
         )
       ),
       None,
@@ -612,11 +612,11 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
         DataRetrieve
           .ParamExpr(
             DataRetrieve.Parameter("sortCode", List(), DataRetrieve.ParamType.String),
-            FormCtx(FormComponentId("sortCode"))
+            ScopedExpr.normal(FormCtx(FormComponentId("sortCode")))
           ),
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("accountNumber", List(), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("accountNumber"))
+          ScopedExpr.normal(FormCtx(FormComponentId("accountNumber")))
         )
       ),
       None,
@@ -659,14 +659,14 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
         DataRetrieve
           .ParamExpr(
             DataRetrieve.Parameter("sortCode", List(), DataRetrieve.ParamType.String),
-            FormCtx(FormComponentId("sortCode"))
+            ScopedExpr.normal(FormCtx(FormComponentId("sortCode")))
           ),
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("accountNumber", List(), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("accountNumber"))
+          ScopedExpr.normal(FormCtx(FormComponentId("accountNumber")))
         )
       ),
-      Some(IncludeIf(IsTrue)),
+      Some(IncludeIf(ScopedBooleanExpr.normal(IsTrue))),
       None,
       None,
       false,
@@ -768,19 +768,19 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
       List(
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("sortCode", List("account"), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("sortCode"))
+          ScopedExpr.normal(FormCtx(FormComponentId("sortCode")))
         ),
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("accountNumber", List("account"), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("accNumber"))
+          ScopedExpr.normal(FormCtx(FormComponentId("accNumber")))
         ),
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("firstName", List("subject"), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("firstName"))
+          ScopedExpr.normal(FormCtx(FormComponentId("firstName")))
         ),
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("lastName", List("subject"), DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("lastName"))
+          ScopedExpr.normal(FormCtx(FormComponentId("lastName")))
         )
       ),
       None,
@@ -845,12 +845,12 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
         DataRetrieve
           .ParamExpr(
             DataRetrieve.Parameter("regime", List(), DataRetrieve.ParamType.String),
-            Constant("APD")
+            ScopedExpr.normal(Constant("APD"))
           ),
         DataRetrieve
           .ParamExpr(
             DataRetrieve.Parameter("utr", List(), DataRetrieve.ParamType.String),
-            FormCtx(FormComponentId("utr"))
+            ScopedExpr.normal(FormCtx(FormComponentId("utr")))
           )
       ),
       None,
@@ -943,7 +943,7 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
         DataRetrieve
           .ParamExpr(
             DataRetrieve.Parameter("agentReferenceNumber", List(), DataRetrieve.ParamType.String),
-            FormCtx(FormComponentId("agentReferenceNumber"))
+            ScopedExpr.normal(FormCtx(FormComponentId("agentReferenceNumber")))
           )
       ),
       None,
@@ -1030,17 +1030,17 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
         DataRetrieve
           .ParamExpr(
             DataRetrieve.Parameter("regime", List(), DataRetrieve.ParamType.String),
-            Constant("APD")
+            ScopedExpr.normal(Constant("APD"))
           ),
         DataRetrieve
           .ParamExpr(
             DataRetrieve.Parameter("code", List(), DataRetrieve.ParamType.String),
-            Constant("BANDB-RDCD")
+            ScopedExpr.normal(Constant("BANDB-RDCD"))
           ),
         DataRetrieve
           .ParamExpr(
             DataRetrieve.Parameter("date", List(), DataRetrieve.ParamType.Date),
-            FormCtx(FormComponentId("userDate"))
+            ScopedExpr.normal(FormCtx(FormComponentId("userDate")))
           )
       ),
       None,
@@ -1106,12 +1106,12 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
         DataRetrieve
           .ParamExpr(
             DataRetrieve.Parameter("nino", List(), DataRetrieve.ParamType.String),
-            AuthCtx(PayeNino)
+            ScopedExpr.normal(AuthCtx(PayeNino))
           ),
         DataRetrieve
           .ParamExpr(
             DataRetrieve.Parameter("claimReference", List(), DataRetrieve.ParamType.String),
-            FormCtx(FormComponentId("claimReferenceNumber"))
+            ScopedExpr.normal(FormCtx(FormComponentId("claimReferenceNumber")))
           )
       ),
       None,
@@ -1176,7 +1176,7 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
       List(
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("vatRegistrationNumber", List.empty[String], DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("vrn"))
+          ScopedExpr.normal(FormCtx(FormComponentId("vrn")))
         )
       ),
       None,
@@ -1221,7 +1221,7 @@ class DataRetrieveSpec extends AnyFlatSpec with Matchers {
       List(
         DataRetrieve.ParamExpr(
           DataRetrieve.Parameter("payeReference", List.empty[String], DataRetrieve.ParamType.String),
-          FormCtx(FormComponentId("payeRef"))
+          ScopedExpr.normal(FormCtx(FormComponentId("payeRef")))
         )
       ),
       None,

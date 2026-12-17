@@ -19,7 +19,7 @@ package uk.gov.hmrc.gform.sharedmodel.formtemplate
 import play.api.libs.json._
 import uk.gov.hmrc.gform.sharedmodel.LocalisedString
 
-case class EmailParameter(emailTemplateVariable: String, value: Expr)
+case class EmailParameter(emailTemplateVariable: String, value: ScopedExpr)
 object EmailParameter {
   implicit val format: OFormat[EmailParameter] = {
 
@@ -33,7 +33,7 @@ object EmailParameter {
   }
 
   implicit val leafExprs: LeafExpr[EmailParameter] = (path: TemplatePath, t: EmailParameter) =>
-    LeafExpr(path + "value", t.value)
+    LeafExpr(path + "value", t.value.expr)
 }
 
 case class EmailTemplateVariable(emailTemplateVariableId: String) extends AnyVal

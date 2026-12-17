@@ -24,7 +24,7 @@ import scala.util.matching.Regex
 import uk.gov.hmrc.gform.core.Opt
 import uk.gov.hmrc.gform.exceptions.UnexpectedState
 import uk.gov.hmrc.gform.formtemplate.AddToListId
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ Expr, FormComponentId, IncludeIf, JsonUtils, LeafExpr, OFormatWithTemplateReadFallback, TemplatePath }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ FormComponentId, IncludeIf, JsonUtils, LeafExpr, OFormatWithTemplateReadFallback, ScopedExpr, TemplatePath }
 
 import java.time.LocalDateTime
 
@@ -103,7 +103,7 @@ object Attr {
 
 case class PopulateATL(
   id: AddToListId,
-  mapping: Map[FormComponentId, Expr]
+  mapping: Map[FormComponentId, ScopedExpr]
 )
 
 object PopulateATL {
@@ -129,13 +129,14 @@ object DataRetrieve {
 
   final case class ParamExpr(
     parameter: DataRetrieve.Parameter,
-    expr: Expr
+    expr: ScopedExpr
   )
 
   object ParamExpr {
     implicit val format: OFormat[ParamExpr] = derived.oformat()
 
-    implicit val leafExprs: LeafExpr[ParamExpr] = (path: TemplatePath, t: ParamExpr) => LeafExpr(path + "expr", t.expr)
+    implicit val leafExprs: LeafExpr[ParamExpr] = (path: TemplatePath, t: ParamExpr) =>
+      LeafExpr(path + "expr", t.expr.expr)
 
   }
 

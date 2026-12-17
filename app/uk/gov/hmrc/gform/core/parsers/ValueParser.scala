@@ -37,7 +37,7 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
 
   lazy val exprDeterminer: PackratParser[ValueExpr] = dateExpression ^^ (expr => DateExpression(expr)) |
     positiveIntegers ^^ (selections => ChoiceExpression(selections)) |
-    expr ^^ (expr => TextExpression(expr))
+    expr ^^ (expr => TextExpression(ScopedExpr.normal(expr)))
 
   lazy val dateExpression: Parser[DateValue] = nextDate | lastDate | exactDate | today
 
@@ -742,9 +742,9 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
 
   lazy val selectionCriteria: Parser[SelectionCriteriaValue] =
     expressionParser_expr ^^ { expr =>
-      SelectionCriteriaExpr(expr)
+      SelectionCriteriaExpr(ScopedExpr.normal(expr))
     } | FormComponentId.unanchoredIdValidation ~ "." ~ formatParserAlphabeticOnly ^^ { case id ~ _ ~ column =>
-      SelectionCriteriaReference(FormCtx(FormComponentId(id)), CsvColumnName(column))
+      SelectionCriteriaReference(ScopedExpr.normal(FormCtx(FormComponentId(id))), CsvColumnName(column))
     } |
       formatParserAlphabeticOnly ^^ { value =>
         SelectionCriteriaSimpleValue(List(value))
@@ -752,7 +752,7 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
 
   lazy val optionDataValue: Parser[OptionDataValue] =
     expr ^^ { expr =>
-      OptionDataValue.ExprBased(expr)
+      OptionDataValue.ExprBased(ScopedExpr.normal(expr))
     } | anything ^^ (str => OptionDataValue.StringBased(str))
 }
 

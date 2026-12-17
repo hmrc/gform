@@ -95,7 +95,7 @@ trait FormTemplateSupport {
   def mkFormComponent(id: String, expr: Expr) =
     FormComponent(
       FormComponentId(id),
-      Text(ShortText.default, expr),
+      Text(ShortText.default, ScopedExpr.normal(expr)),
       toSmartString(id),
       false,
       None,
@@ -172,7 +172,7 @@ trait FormTemplateSupport {
   def mkFormComponent(id: String, instruction: Option[Instruction] = None) =
     FormComponent(
       FormComponentId(id),
-      Text(ShortText.default, Value),
+      Text(ShortText.default, ScopedExpr.normal(Value)),
       toSmartString(id),
       false,
       None,
@@ -215,7 +215,7 @@ trait FormTemplateSupport {
   def mkFormComponentWithErrorMessage(id: String, errorMessage: Option[SmartString] = None) =
     FormComponent(
       FormComponentId(id),
-      Text(ShortText.default, Value),
+      Text(ShortText.default, ScopedExpr.normal(Value)),
       toSmartString(id),
       false,
       None,
@@ -236,7 +236,7 @@ trait FormTemplateSupport {
   def mkFormComponentWithNotPII(id: String, notPII: Boolean = false) =
     FormComponent(
       FormComponentId(id),
-      Text(ShortText.default, Value),
+      Text(ShortText.default, ScopedExpr.normal(Value)),
       toSmartString(id),
       false,
       None,
@@ -262,7 +262,7 @@ trait FormTemplateSupport {
   def mkFormComponentWithValidators(id: String, validators: List[FormComponentValidator] = Nil) =
     FormComponent(
       FormComponentId(id),
-      Text(ShortText.default, Value),
+      Text(ShortText.default, ScopedExpr.normal(Value)),
       toSmartString(id),
       false,
       None,
@@ -329,7 +329,7 @@ trait FormTemplateSupport {
         None,
         None
       ),
-      Constant("2")
+      ScopedExpr.normal(Constant("2"))
     )
 
   def mkAddToList(
@@ -428,7 +428,7 @@ trait FormTemplateSupport {
       FormComponentId(id),
       MiniSummaryList(
         rows = Nil,
-        displayInSummary = DisplayInSummary(IsTrue),
+        displayInSummary = DisplayInSummary(ScopedBooleanExpr.normal(IsTrue)),
         keyDisplayWidth = None
       ),
       toSmartString(id),

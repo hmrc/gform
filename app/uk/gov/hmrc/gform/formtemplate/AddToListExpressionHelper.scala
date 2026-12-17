@@ -142,7 +142,7 @@ object AddToListExpressionHelper {
     mslRows.map {
       case r @ MiniSummaryRow.ValueRow(key, mslValue, includeIf, _, _) =>
         val updatedValue = mslValue match {
-          case MiniSummaryListValue.AnyExpr(expr)    => MiniSummaryListValue.AnyExpr(loopExpr(expr))
+          case MiniSummaryListValue.AnyExpr(expr)    => MiniSummaryListValue.AnyExpr(expr.map(loopExpr))
           case v @ MiniSummaryListValue.Reference(_) => v
         }
         r.copy(
@@ -202,7 +202,7 @@ object AddToListExpressionHelper {
         case MatchRegex(expr, regex)          => MatchRegex(loopExpr(expr), regex)
         case _                                => booleanExpr
       }
-    IncludeIf(loop(includeIf.booleanExpr))
+    IncludeIf(includeIf.booleanExpr.map(loop))
   }
 
   private def loopExpr(expr: Expr)(implicit ctx: UpdateContext): Expr = {

@@ -121,15 +121,15 @@ trait RewriterSupport {
     page2: Page,
     taskCaption: Option[SmartString]
   ): (Section, Section, List[Section]) = {
-    val section1 = Section.RepeatingPage(page = page1, Count(FormComponentId("Form component ID")))
-    val section2 = Section.RepeatingPage(page = page2, Count(FormComponentId("Form component ID")))
+    val section1 = Section.RepeatingPage(page = page1, ScopedExpr.normal(Count(FormComponentId("Form component ID"))))
+    val section2 = Section.RepeatingPage(page = page2, ScopedExpr.normal(Count(FormComponentId("Form component ID"))))
 
     val expectedSections: List[Section] =
       List(
         page1.copy(caption = page1.caption.orElse(taskCaption)),
         page2.copy(caption = page2.caption.orElse(taskCaption))
       )
-        .map(Section.RepeatingPage(_, Count(FormComponentId("Form component ID"))))
+        .map(Section.RepeatingPage(_, ScopedExpr.normal(Count(FormComponentId("Form component ID")))))
 
     (section1, section2, expectedSections)
   }
@@ -153,14 +153,14 @@ trait RewriterSupport {
     taskCaption: Option[SmartString]
   ): (Section, Section, List[Section]) = {
     val section1 = Section.NonRepeatingPage(page = page1)
-    val section2 = Section.RepeatingPage(page = page2, Count(FormComponentId("Form component ID")))
+    val section2 = Section.RepeatingPage(page = page2, ScopedExpr.normal(Count(FormComponentId("Form component ID"))))
 
     val expectedSections: List[Section] =
       List(
         Section.NonRepeatingPage(page = page1.copy(caption = page1.caption.orElse(taskCaption))),
         Section.RepeatingPage(
           page = page2.copy(caption = page2.caption.orElse(taskCaption)),
-          repeats = Count(FormComponentId("Form component ID"))
+          repeats = ScopedExpr.normal(Count(FormComponentId("Form component ID")))
         )
       )
 
@@ -189,14 +189,14 @@ trait RewriterSupport {
     page2: Page,
     taskCaption: Option[SmartString]
   ): (Section, Section, List[Section]) = {
-    val section1 = Section.RepeatingPage(page = page1, Count(FormComponentId("Form component ID")))
+    val section1 = Section.RepeatingPage(page = page1, ScopedExpr.normal(Count(FormComponentId("Form component ID"))))
     val section2 = mkDefaultAtl(NonEmptyList(page2, List(page1)))
 
     val expectedSections: List[Section] =
       List(
         Section.RepeatingPage(
           page = page1.copy(caption = page1.caption.orElse(taskCaption)),
-          repeats = Count(FormComponentId("Form component ID"))
+          repeats = ScopedExpr.normal(Count(FormComponentId("Form component ID")))
         ),
         section2
       )

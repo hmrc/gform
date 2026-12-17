@@ -35,13 +35,16 @@ class FormComponentValidatorSpec extends Spec with ScalaCheckDrivenPropertyCheck
     val errorMessage = toSmartString("sometext")
     val json = """{"validIf" : "${hallo='goobye'}", "errorMessage": "sometext"}"""
     val validator =
-      FormComponentValidator(ValidIf(Equals(FormCtx(FormComponentId("hallo")), Constant("goobye"))), errorMessage)
+      FormComponentValidator(
+        ValidIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("hallo")), Constant("goobye")))),
+        errorMessage
+      )
     verifyRead(validator, json)
   }
 
   "PageValidator" should "serialize member IDs as strings and preserve the localized error message" in {
     val validator = PageValidator(
-      ValidIf(Equals(FormCtx(FormComponentId("first")), FormCtx(FormComponentId("second")))),
+      ValidIf(ScopedBooleanExpr.normal(Equals(FormCtx(FormComponentId("first")), FormCtx(FormComponentId("second"))))),
       NonEmptyList.of(FormComponentId("first"), FormComponentId("second")),
       toSmartString("Aria label"),
       toSmartString("The values must match", "Rhaid cyfateb")
@@ -79,7 +82,7 @@ class FormComponentValidatorSpec extends Spec with ScalaCheckDrivenPropertyCheck
 
   it should "read and round trip a single fieldId for subsequent minimum-two-fields validation" in {
     val validator = PageValidator(
-      ValidIf(IsTrue),
+      ValidIf(ScopedBooleanExpr.normal(IsTrue)),
       NonEmptyList.one(FormComponentId("first")),
       toSmartString("Aria label"),
       toSmartString("Enter more than 10")
@@ -95,7 +98,7 @@ class FormComponentValidatorSpec extends Spec with ScalaCheckDrivenPropertyCheck
   "Page validators" should "round trip non-empty arrays and allow an absent property" in {
     val page = mkSectionNonRepeatingPage(formComponents = List(mkFormComponent(id = "first"))).page
     val validator = PageValidator(
-      ValidIf(IsTrue),
+      ValidIf(ScopedBooleanExpr.normal(IsTrue)),
       NonEmptyList.of(FormComponentId("first"), FormComponentId("second")),
       toSmartString("Aria label"),
       toSmartString("The values must match")

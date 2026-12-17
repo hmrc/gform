@@ -24,20 +24,20 @@ final case class Confirmation(
   question: FormComponent,
   redirects: Option[NonEmptyList[ConfirmationRedirect]],
   fieldsConfirmed: Option[NonEmptyList[FormComponentId]],
-  expressionsConfirmed: Option[NonEmptyList[Expr]]
+  expressionsConfirmed: Option[NonEmptyList[ScopedExpr]]
 )
 
 object Confirmation {
   import JsonUtils._
-  val exprReads: Reads[Expr] = Reads { json =>
+  val exprReads: Reads[ScopedExpr] = Reads { json =>
     Reads.of[String].reads(json).flatMap { expression =>
       ValueParser
         .validateWithParser(expression, ValueParser.expr)
-        .fold(unexpectedState => JsError(unexpectedState.error), JsSuccess(_))
+        .fold(unexpectedState => JsError(unexpectedState.error), e => JsSuccess(ScopedExpr.normal(e)))
     }
   }
 
-  implicit val exprFormat: OFormat[Expr] = OFormatWithTemplateReadFallback(exprReads)
+  implicit val exprFormat: OFormat[ScopedExpr] = OFormatWithTemplateReadFallback(exprReads)
   implicit val confirmationFormat: OFormat[Confirmation] = Json.format[Confirmation]
 
   implicit val leafExprs: LeafExpr[Confirmation] = (path: TemplatePath, t: Confirmation) =>

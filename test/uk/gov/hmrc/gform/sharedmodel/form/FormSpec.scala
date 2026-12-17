@@ -64,7 +64,12 @@ class FormSpec extends AnyFlatSpec with Matchers with ScalaCheckDrivenPropertyCh
         |                  "idType" : "eeits"
         |                },
         |                "idNumber" : {
-        |                  "Value" : { }
+        |                  "expr" : {
+        |                    "Value" : { }
+        |                  },
+        |                  "scope" : {
+        |                    "Normal" : { }
+        |                  }
         |                },
         |                "regimeType" : {
         |                  "regimeType" : "ITSA"
@@ -141,7 +146,7 @@ class FormSpec extends AnyFlatSpec with Matchers with ScalaCheckDrivenPropertyCh
             HmrcTaxPeriodWithEvaluatedId(
               RecalculatedTaxPeriodKey(
                 FormComponentId("compId"),
-                HmrcTaxPeriod(IdType("eeits"), Value, RegimeType("ITSA"))
+                HmrcTaxPeriod(IdType("eeits"), ScopedExpr.normal(Value), RegimeType("ITSA"))
               ),
               IdNumberValue("123")
             ),

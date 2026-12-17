@@ -29,12 +29,12 @@ final case class TextFormat(number: TextConstraint) extends FormatExpr
 
 sealed trait ValueExpr extends {
   def rewrite: ValueExpr = this match {
-    case TextExpression(expr) => TextExpression(expr.rewrite)
+    case TextExpression(expr) => TextExpression(expr.map(_.rewrite))
     case otherwise            => otherwise
   }
 }
 
-final case class TextExpression(expr: Expr) extends ValueExpr
+final case class TextExpression(expr: ScopedExpr) extends ValueExpr
 final case class DateExpression(dateValue: DateValue) extends ValueExpr
 final case class ChoiceExpression(selections: List[Int]) extends ValueExpr
 
@@ -250,8 +250,8 @@ object CsvColumnName {
 sealed trait SelectionCriteriaValue
 
 object SelectionCriteriaValue {
-  case class SelectionCriteriaExpr(expr: FormCtx) extends SelectionCriteriaValue
-  case class SelectionCriteriaReference(expr: FormCtx, name: CsvColumnName) extends SelectionCriteriaValue
+  case class SelectionCriteriaExpr(expr: ScopedExpr) extends SelectionCriteriaValue
+  case class SelectionCriteriaReference(expr: ScopedExpr, name: CsvColumnName) extends SelectionCriteriaValue
   case class SelectionCriteriaSimpleValue(value: List[String]) extends SelectionCriteriaValue
   private val reads: Reads[SelectionCriteriaValue] = Reads { json =>
     json \ "value" match {
@@ -271,8 +271,8 @@ object SelectionCriteriaValue {
 
   implicit val leafExprs: LeafExpr[SelectionCriteriaValue] = (path: TemplatePath, t: SelectionCriteriaValue) =>
     t match {
-      case SelectionCriteriaExpr(formCtx)         => List(ExprWithPath(path, formCtx))
-      case SelectionCriteriaReference(formCtx, _) => List(ExprWithPath(path, formCtx))
+      case SelectionCriteriaExpr(formCtx)         => List(ExprWithPath(path, formCtx.expr))
+      case SelectionCriteriaReference(formCtx, _) => List(ExprWithPath(path, formCtx.expr))
       case SelectionCriteriaSimpleValue(_)        => Nil
 
     }
@@ -309,7 +309,10 @@ object TextExpression {
       case JsString(expression) =>
         ValueParser
           .validateWithParser(expression, ValueParser.expr)
-          .fold(unexpectedState => JsError(unexpectedState.toString), expr => JsSuccess(TextExpression(expr)))
+          .fold(
+            unexpectedState => JsError(unexpectedState.toString),
+            expr => JsSuccess(TextExpression(ScopedExpr.normal(expr)))
+          )
       case otherwise => JsError(s"Expected String as JsValue for TextExpression, got: $otherwise")
     }
     OFormat[TextExpression](reads, writes)
@@ -321,13 +324,13 @@ object TextExpression {
 sealed trait MiniSummaryListValue
 
 object MiniSummaryListValue {
-  case class AnyExpr(expr: Expr) extends MiniSummaryListValue
-  case class Reference(expr: FormCtx) extends MiniSummaryListValue
+  case class AnyExpr(expr: ScopedExpr) extends MiniSummaryListValue
+  case class Reference(formComponentId: FormComponentId) extends MiniSummaryListValue
   implicit val format: OFormat[MiniSummaryListValue] = derived.oformat()
 
   implicit val leafExprs: LeafExpr[MiniSummaryListValue] = (path: TemplatePath, t: MiniSummaryListValue) =>
     t match {
-      case AnyExpr(exp)   => LeafExpr(path + "expr", exp)
-      case Reference(exp) => LeafExpr(path + "expr", exp)
+      case AnyExpr(expr)   => LeafExpr(path + "expr", expr.expr)
+      case Reference(fcId) => LeafExpr(path + "expr", fcId)
     }
 }

@@ -19,11 +19,11 @@ package uk.gov.hmrc.gform.sharedmodel.formtemplate
 import play.api.libs.json.{ JsError, JsFalse, JsString, JsSuccess, JsTrue, OFormat, Reads }
 import uk.gov.hmrc.gform.core.parsers.BooleanExprParser
 
-final case class Mandatory(booleanExpr: BooleanExpr) extends AnyVal
+final case class Mandatory(booleanExpr: ScopedBooleanExpr) extends AnyVal
 
 object Mandatory {
-  val True: Mandatory = Mandatory(IsTrue)
-  val False: Mandatory = Mandatory(IsFalse)
+  val True: Mandatory = Mandatory(ScopedBooleanExpr.normal(IsTrue))
+  val False: Mandatory = Mandatory(ScopedBooleanExpr.normal(IsFalse))
 
   private val templateReads: Reads[Mandatory] = Reads {
     case JsTrue  => JsSuccess(True)
@@ -31,7 +31,7 @@ object Mandatory {
     case JsString(str) =>
       BooleanExprParser.validate(str) match {
         case Left(unexpectedState) => JsError(unexpectedState.error)
-        case Right(be)             => JsSuccess(Mandatory(be))
+        case Right(be)             => JsSuccess(Mandatory(ScopedBooleanExpr.normal(be)))
       }
     case otherwise =>
       JsError(s"Invalid mandatory value. Expected 'true' or 'false', or expression '$${...}', got $otherwise")

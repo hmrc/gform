@@ -27,13 +27,13 @@ trait SectionGen {
     for {
       key     <- PrimitiveGen.nonEmptyAlphaNumStrGen
       formCtx <- ExprGen.formCtxGen
-    } yield VerifierRecipe(key, formCtx)
+    } yield VerifierRecipe(key, ScopedExpr.normal(formCtx))
 
   def identifierRecipeGen: Gen[IdentifierRecipe] =
     for {
       key     <- PrimitiveGen.nonEmptyAlphaNumStrGen
       formCtx <- ExprGen.formCtxGen
-    } yield IdentifierRecipe(key, formCtx)
+    } yield IdentifierRecipe(key, ScopedExpr.normal(formCtx))
 
   def enrolmentSectionGen: Gen[EnrolmentSection] =
     for {
@@ -173,7 +173,7 @@ trait SectionGen {
     for {
       page    <- pageGen
       repeats <- ExprGen.exprGen()
-    } yield Section.RepeatingPage(page, repeats)
+    } yield Section.RepeatingPage(page, ScopedExpr.normal(repeats))
 
   def addToListSectionGen: Gen[Section.AddToList] =
     for {

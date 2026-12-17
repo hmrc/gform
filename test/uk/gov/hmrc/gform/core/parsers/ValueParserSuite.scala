@@ -27,7 +27,7 @@ class ValueParserSuite extends FunSuite {
   test("lastOption parses a choice reference") {
     assertEquals(
       ValueParser.validate("${lastOption(producedAlcohol)}"),
-      Right(TextExpression(LastOption(FormComponentId("producedAlcohol"))))
+      Right(TextExpression(ScopedExpr.normal(LastOption(FormComponentId("producedAlcohol")))))
     )
   }
 
@@ -70,7 +70,7 @@ class ValueParserSuite extends FunSuite {
 
       val res = ValueParser.validate("${" + ifElse + "}")
 
-      assertEquals(res, Right(TextExpression(expected)))
+      assertEquals(res, Right(TextExpression(ScopedExpr.normal(expected))))
 
     }
   }
@@ -87,7 +87,7 @@ class ValueParserSuite extends FunSuite {
 
       val res = ValueParser.validate("${" + ifElse + "}")
 
-      assertEquals(res.toString, Right(TextExpression(expected)).toString)
+      assertEquals(res.toString, Right(TextExpression(ScopedExpr.normal(expected))).toString)
     }
   }
 
@@ -114,7 +114,9 @@ class ValueParserSuite extends FunSuite {
       val result = implicitly[Reads[SmartString]].reads(JsString(input))
       assertEquals(
         result,
-        JsSuccess(SmartString(LocalisedString(Map(LangADT.En -> expectedString)), expectedExpressions))
+        JsSuccess(
+          SmartString(LocalisedString(Map(LangADT.En -> expectedString)), expectedExpressions.map(ScopedExpr.normal))
+        )
       )
     }
   }
@@ -128,32 +130,38 @@ class ValueParserSuite extends FunSuite {
 
   test("parse expression ${auth.itmpName}") {
     val res = ValueParser.validate("${auth.itmpName}")
-    res.toOption.value shouldBe TextExpression(AuthCtx(AuthInfo.ItmpName))
+    res.toOption.value shouldBe TextExpression(ScopedExpr.normal(AuthCtx(AuthInfo.ItmpName)))
   }
 
   test("parse expression ${auth.itmpName.givenName}") {
     val res = ValueParser.validate("${auth.itmpName.givenName}")
-    res.toOption.value shouldBe TextExpression(AuthCtx(AuthInfo.ItmpNameLens(ItmpNameFocus.GivenName)))
+    res.toOption.value shouldBe TextExpression(
+      ScopedExpr.normal(AuthCtx(AuthInfo.ItmpNameLens(ItmpNameFocus.GivenName)))
+    )
   }
 
   test("parse expression ${auth.itmpName.middleName}") {
     val res = ValueParser.validate("${auth.itmpName.middleName}")
-    res.toOption.value shouldBe TextExpression(AuthCtx(AuthInfo.ItmpNameLens(ItmpNameFocus.MiddleName)))
+    res.toOption.value shouldBe TextExpression(
+      ScopedExpr.normal(AuthCtx(AuthInfo.ItmpNameLens(ItmpNameFocus.MiddleName)))
+    )
   }
 
   test("parse expression ${auth.itmpName.familyName}") {
     val res = ValueParser.validate("${auth.itmpName.familyName}")
-    res.toOption.value shouldBe TextExpression(AuthCtx(AuthInfo.ItmpNameLens(ItmpNameFocus.FamilyName)))
+    res.toOption.value shouldBe TextExpression(
+      ScopedExpr.normal(AuthCtx(AuthInfo.ItmpNameLens(ItmpNameFocus.FamilyName)))
+    )
   }
 
   test("parse expression ${auth.payeref}") {
     val res = ValueParser.validate("${auth.payeref}")
-    res.toOption.value shouldBe TextExpression(AuthCtx(AuthInfo.PayeRef))
+    res.toOption.value shouldBe TextExpression(ScopedExpr.normal(AuthCtx(AuthInfo.PayeRef)))
   }
 
   test("parse expression ${auth.vrn}") {
     val res = ValueParser.validate("${auth.vrn}")
-    res.toOption.value shouldBe TextExpression(AuthCtx(AuthInfo.Vrn))
+    res.toOption.value shouldBe TextExpression(ScopedExpr.normal(AuthCtx(AuthInfo.Vrn)))
   }
 
 }

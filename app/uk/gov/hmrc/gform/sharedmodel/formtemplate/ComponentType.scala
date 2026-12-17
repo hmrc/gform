@@ -35,7 +35,7 @@ sealed trait ComponentType
 
 case class Text(
   constraint: TextConstraint,
-  value: Expr,
+  value: ScopedExpr,
   displayWidth: DisplayWidth = DisplayWidth.DEFAULT,
   toUpperCase: UpperCaseBoolean = IsNotUpperCase,
   removeSpaces: Boolean = false,
@@ -75,7 +75,7 @@ object AutoComplete {
 
 case class TextArea(
   constraint: TextConstraint,
-  value: Expr,
+  value: ScopedExpr,
   displayWidth: DisplayWidth = DisplayWidth.DEFAULT,
   rows: Int = TextArea.defaultRows,
   displayCharCount: Boolean = TextArea.defaultDisplayCharCount,
@@ -117,7 +117,7 @@ case class Address(
   international: Boolean,
   mandatoryFields: List[Address.Configurable.Mandatory],
   countyDisplayed: Boolean,
-  value: Option[Expr]
+  value: Option[ScopedExpr]
 ) extends ComponentType {
   def fields(id: FormComponentId): NonEmptyList[FormComponentId] = Address.fields(id)
 
@@ -146,7 +146,7 @@ case class OverseasAddress(
   mandatoryFields: List[OverseasAddress.Configurable.Mandatory],
   optionalFields: List[OverseasAddress.Configurable.Optional],
   countryLookup: Boolean,
-  value: Option[Expr],
+  value: Option[ScopedExpr],
   countryDisplayed: Boolean,
   selectionCriteria: Option[List[SelectionCriteria]] = None
 ) extends ComponentType
@@ -208,26 +208,24 @@ sealed trait Dynamic extends Product with Serializable
 object Dynamic {
 
   final case class ATLBased(formComponentId: FormComponentId) extends Dynamic
-  final case class DataRetrieveBased(indexOfDataRetrieveCtx: IndexOfDataRetrieveCtx) extends Dynamic
+  final case class DataRetrieveBased(indexOfDataRetrieveCtx: ScopedExpr) extends Dynamic
 
   val templateReads: Reads[Dynamic] = Reads.StringReads.flatMap { d =>
     val parsed = ValueParser.validate("${" + d + "}")
     parsed match {
-      case Right(TextExpression(FormCtx(fcId))) => Reads.pure(Dynamic.ATLBased(fcId))
-      case Right(TextExpression(drc @ DataRetrieveCtx(_, _))) =>
-        Reads.pure(Dynamic.DataRetrieveBased(IndexOfDataRetrieveCtx(drc, Constant("0"))))
+      case Right(TextExpression(ScopedExpr(FormCtx(fcId), _))) => Reads.pure(Dynamic.ATLBased(fcId))
+      case Right(TextExpression(ScopedExpr(drc @ DataRetrieveCtx(_, _), _))) =>
+        Reads.pure(Dynamic.DataRetrieveBased(ScopedExpr.normal(IndexOfDataRetrieveCtx(drc, Constant("0")))))
       case _ => Reads.failed("Wrong expression used in dynamic: " + d)
     }
   }
 
-  implicit val dataRetrieveCtx: Format[DataRetrieveCtx] = derived.oformat()
-  implicit val indexOfDataRetrieveCtx: Format[IndexOfDataRetrieveCtx] = derived.oformat()
   implicit val format: Format[Dynamic] = OFormatWithTemplateReadFallback(templateReads)
 
   implicit val leafExprs: LeafExpr[Dynamic] = (path: TemplatePath, t: Dynamic) =>
     t match {
       case Dynamic.ATLBased(formComponentId)          => LeafExpr(path, formComponentId)
-      case Dynamic.DataRetrieveBased(dataRetrieveCtx) => LeafExpr(path, dataRetrieveCtx)
+      case Dynamic.DataRetrieveBased(dataRetrieveCtx) => LeafExpr(path, dataRetrieveCtx.expr)
     }
 }
 
@@ -379,7 +377,7 @@ object RegimeType {
   implicit val format: OFormat[RegimeType] = ValueClassFormat.oformat("regimeType", RegimeType.apply, _.value)
 }
 
-case class HmrcTaxPeriod(idType: IdType, idNumber: Expr, regimeType: RegimeType) extends ComponentType
+case class HmrcTaxPeriod(idType: IdType, idNumber: ScopedExpr, regimeType: RegimeType) extends ComponentType
 
 object HmrcTaxPeriod {
   implicit val catsEq: Eq[HmrcTaxPeriod] = Eq.fromUniversalEquals
@@ -435,8 +433,8 @@ case class MultiFileUpload(
   hint: Option[SmartString],
   uploadAnotherLabel: Option[SmartString],
   continueText: Option[SmartString],
-  minFiles: Option[Expr],
-  maxFiles: Option[Expr]
+  minFiles: Option[ScopedExpr],
+  maxFiles: Option[ScopedExpr]
 ) extends ComponentType
 
 case class StartTime(time: LocalTime) extends AnyVal
@@ -583,8 +581,8 @@ object TableComp {
 }
 
 case class Button(
-  reference: Expr,
-  amountInPence: Expr,
+  reference: ScopedExpr,
+  amountInPence: ScopedExpr,
   isStartButton: Boolean,
   classes: Option[String]
 ) extends ComponentType
@@ -681,18 +679,18 @@ object ComponentType {
   implicit val leafExprs: LeafExpr[ComponentType] = (path: TemplatePath, t: ComponentType) =>
     t match {
       case Text(constraint, expr, _, _, _, prefix, suffix, _, _) =>
-        ExprWithPath(path + "value", expr) ::
+        ExprWithPath(path + "value", expr.expr) ::
           LeafExpr(path + "prefix", prefix) ++
           LeafExpr(path + "suffix", suffix) ++
           LeafExpr(path + "format", constraint)
-      case TextArea(constraint, expr, _, _, _, _)     => ExprWithPath(path, expr) :: LeafExpr(path, constraint)
+      case TextArea(constraint, expr, _, _, _, _)     => ExprWithPath(path, expr.expr) :: LeafExpr(path, constraint)
       case Date(_, _, _)                              => Nil
       case CalendarDate                               => Nil
       case PostcodeLookup(_, _, _)                    => Nil
       case TaxPeriodDate                              => Nil
-      case Address(_, _, _, Some(expr))               => List(ExprWithPath(path, expr))
+      case Address(_, _, _, Some(expr))               => List(ExprWithPath(path, expr.expr))
       case Address(_, _, _, _)                        => Nil
-      case OverseasAddress(_, _, _, Some(expr), _, _) => List(ExprWithPath(path, expr))
+      case OverseasAddress(_, _, _, Some(expr), _, _) => List(ExprWithPath(path, expr.expr))
       case OverseasAddress(_, _, _, _, _, _)          => Nil
       case Choice(_, options, _, _, optionHelpText, _, dividerText, _, _, _, _, remainingInfo) =>
         LeafExpr(path + "choices", options) ++
@@ -700,7 +698,7 @@ object ComponentType {
           LeafExpr(path + "dividerText", dividerText) ++
           LeafExpr(path + "whenOnlyOneChoiceRemains", remainingInfo)
       case RevealingChoice(options, _)   => LeafExpr(path, options)
-      case HmrcTaxPeriod(_, idNumber, _) => List(ExprWithPath(path, idNumber))
+      case HmrcTaxPeriod(_, idNumber, _) => List(ExprWithPath(path, idNumber.expr))
       case Group(fields, _, _, repeatLabel, addAnotherText) =>
         LeafExpr(path, fields) ++
           LeafExpr(path + "repeatLabel", repeatLabel) ++
@@ -722,7 +720,7 @@ object ComponentType {
           t.summaryValue
         )
       case Button(reference, amountInPence, _, _) =>
-        List(ExprWithPath(path, reference)) ++ List(ExprWithPath(path, amountInPence))
+        List(ExprWithPath(path, reference.expr)) ++ List(ExprWithPath(path, amountInPence.expr))
       case BulkUpload(_, _, _) => Nil // No expressions should be used in spreadsheet definition
     }
 

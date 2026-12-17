@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.gform.formtemplate
 
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ScopedExpr }
 import cats.data.NonEmptyList
 import munit.FunSuite
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ AuthCtx, AuthInfo, Concat, Confirmation, Expr, FormComponentId, FormCtx, FormTemplate, PostcodeLookup, Value }
@@ -218,7 +219,7 @@ class ConfirmationHelperSuite extends FunSuite with FormTemplateSupport {
     question = addAnotherQuestion,
     redirects = None,
     fieldsConfirmed = fieldsConfirmed,
-    expressionsConfirmed = expressionsConfirmed
+    expressionsConfirmed = expressionsConfirmed.map(_.map(ScopedExpr.normal))
   )
 
   def extractConfirmations(formTemplate: FormTemplate): List[Confirmation] =

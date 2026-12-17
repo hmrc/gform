@@ -74,7 +74,7 @@ class JsonParseTestFormat extends Spec with TableDrivenPropertyChecks {
     val multilineCombinations = Table(
       // format: off
       ("multiline", "expected"),
-      (true, TextArea(ShortText.default, Value,dataThreshold = None))
+      (true, TextArea(ShortText.default, ScopedExpr.normal(Value),dataThreshold = None))
       // format: on
     )
 
@@ -92,8 +92,8 @@ class JsonParseTestFormat extends Spec with TableDrivenPropertyChecks {
   "A component with invalid multiline" should "default to text" in {
     val table = Table(
       ("multiline", "expected"),
-      ("typo", Text(ShortText.default, Value, DisplayWidth.DEFAULT, IsNotUpperCase)),
-      ("", Text(ShortText.default, Value, DisplayWidth.DEFAULT, IsNotUpperCase))
+      ("typo", Text(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.DEFAULT, IsNotUpperCase)),
+      ("", Text(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.DEFAULT, IsNotUpperCase))
     )
 
     forAll(table) { (multiline, expected) =>
@@ -109,12 +109,12 @@ class JsonParseTestFormat extends Spec with TableDrivenPropertyChecks {
     val displayWidthOptions = Table(
       // format: off
       ("displayWidth", "expected"),
-      (DisplayWidth.XS.toString.toLowerCase,  Text(ShortText.default, Value, DisplayWidth.XS)),
-      (DisplayWidth.S.toString.toLowerCase,   Text(ShortText.default, Value, DisplayWidth.S)),
-      (DisplayWidth.M.toString.toLowerCase,   Text(ShortText.default, Value, DisplayWidth.M)),
-      (DisplayWidth.L.toString.toLowerCase,   Text(ShortText.default, Value, DisplayWidth.L)),
-      (DisplayWidth.XL.toString.toLowerCase,  Text(ShortText.default, Value, DisplayWidth.XL)),
-      (DisplayWidth.XXL.toString.toLowerCase, Text(ShortText.default, Value, DisplayWidth.XXL))
+      (DisplayWidth.XS.toString.toLowerCase,  Text(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.XS)),
+      (DisplayWidth.S.toString.toLowerCase,   Text(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.S)),
+      (DisplayWidth.M.toString.toLowerCase,   Text(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.M)),
+      (DisplayWidth.L.toString.toLowerCase,   Text(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.L)),
+      (DisplayWidth.XL.toString.toLowerCase,  Text(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.XL)),
+      (DisplayWidth.XXL.toString.toLowerCase, Text(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.XXL))
       // format: on
     )
 
@@ -133,12 +133,12 @@ class JsonParseTestFormat extends Spec with TableDrivenPropertyChecks {
     val displayWidthOptions = Table(
       // format: off
       ("displayWidth", "expected"),
-      (DisplayWidth.XS.toString.toLowerCase,  TextArea(ShortText.default, Value, DisplayWidth.XS, dataThreshold = None)),
-      (DisplayWidth.S.toString.toLowerCase,   TextArea(ShortText.default, Value, DisplayWidth.S, dataThreshold = None)),
-      (DisplayWidth.M.toString.toLowerCase,   TextArea(ShortText.default, Value, DisplayWidth.M, dataThreshold = None)),
-      (DisplayWidth.L.toString.toLowerCase,   TextArea(ShortText.default, Value, DisplayWidth.L, dataThreshold = None)),
-      (DisplayWidth.XL.toString.toLowerCase,  TextArea(ShortText.default, Value, DisplayWidth.XL, dataThreshold = None)),
-      (DisplayWidth.XXL.toString.toLowerCase, TextArea(ShortText.default, Value, DisplayWidth.XXL, dataThreshold = None))
+      (DisplayWidth.XS.toString.toLowerCase,  TextArea(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.XS, dataThreshold = None)),
+      (DisplayWidth.S.toString.toLowerCase,   TextArea(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.S, dataThreshold = None)),
+      (DisplayWidth.M.toString.toLowerCase,   TextArea(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.M, dataThreshold = None)),
+      (DisplayWidth.L.toString.toLowerCase,   TextArea(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.L, dataThreshold = None)),
+      (DisplayWidth.XL.toString.toLowerCase,  TextArea(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.XL, dataThreshold = None)),
+      (DisplayWidth.XXL.toString.toLowerCase, TextArea(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.XXL, dataThreshold = None))
       // format: on
     )
 
@@ -165,7 +165,7 @@ class JsonParseTestFormat extends Spec with TableDrivenPropertyChecks {
       jsResult should beJsSuccess(
         FormComponent(
           FormComponentId("gid"),
-          Text(ShortText.default, Value, DisplayWidth.DEFAULT),
+          Text(ShortText.default, ScopedExpr.normal(Value), DisplayWidth.DEFAULT),
           toSmartString("glabel"),
           false,
           None,
@@ -191,7 +191,9 @@ class JsonParseTestFormat extends Spec with TableDrivenPropertyChecks {
         .reads(Json.parse(startOfJson + s""", "format" : "shortText", "multiline" : true, "rows" : 101 }"""))
 
     jsResult shouldBe a[JsSuccess[_]]
-    jsResult.map(fv => fv.`type` shouldBe TextArea(ShortText.default, Value, rows = 101, dataThreshold = None))
+    jsResult.map(fv =>
+      fv.`type` shouldBe TextArea(ShortText.default, ScopedExpr.normal(Value), rows = 101, dataThreshold = None)
+    )
   }
 
   "A text area component without a no of rows" should "parse correctly to default no of rows" in {
@@ -201,7 +203,7 @@ class JsonParseTestFormat extends Spec with TableDrivenPropertyChecks {
         .reads(Json.parse(startOfJson + s""", "format" : "shortText", "multiline" : true }"""))
 
     jsResult shouldBe a[JsSuccess[_]]
-    jsResult.map(fv => fv.`type` shouldBe TextArea(ShortText.default, Value, dataThreshold = None))
+    jsResult.map(fv => fv.`type` shouldBe TextArea(ShortText.default, ScopedExpr.normal(Value), dataThreshold = None))
   }
 
   "A text area component with a non positive no of rows" should "fail to parse" in {

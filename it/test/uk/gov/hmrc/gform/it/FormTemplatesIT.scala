@@ -30,6 +30,7 @@ import uk.gov.hmrc.gform.formtemplate.DeleteResults
 import uk.gov.hmrc.gform.it.stubs.GFormFrontendStubs
 import uk.gov.hmrc.gform.sharedmodel.email.LocalisedEmailTemplateId
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.InternalLink.PrintSummaryPdf
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.ScopedExpr
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.Section.NonRepeatingPage
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.Destination.HmrcDms
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.{ DestinationId, DestinationIncludeIf, TemplateType }
@@ -208,7 +209,7 @@ class FormTemplatesIT extends ITSpec with FormTemplateSample with BeforeAndAfter
     nonRepeatingPageFields.head.editable shouldBe true
     nonRepeatingPageFields.head.label shouldBe toSmartString("Text field 1")
     nonRepeatingPageFields.head.validators shouldBe List.empty
-    nonRepeatingPageFields.head.`type` shouldBe Text(TextWithRestrictions(0, 1000), Value)
+    nonRepeatingPageFields.head.`type` shouldBe Text(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value))
     formTemplate.draftRetrievalMethod shouldBe FormAccessCodeForAgents(ContinueOrDeletePage.Show)
     formTemplate.formCategory shouldBe Default
     formTemplate.languages shouldBe AvailableLanguages.default
@@ -225,7 +226,7 @@ class FormTemplatesIT extends ITSpec with FormTemplateSample with BeforeAndAfter
           LangADT.Cy -> "##Nawr anfonwch eich ffurflen\n\nMae angen i chi gyflwyno’ch ffurflen ar y sgrin nesaf.\n\nCyn i chi wneud hyn gallwch [argraffu neu gadw copi PDF o’ch atebion (yn agor ffenestr neu dab newydd)]({1})."
         )
       ),
-      List(LinkCtx(link = PrintSummaryPdf), LinkCtx(link = PrintSummaryPdf))
+      List(LinkCtx(link = PrintSummaryPdf), LinkCtx(link = PrintSummaryPdf)).map(ScopedExpr.normal)
     )
     formTemplate.authConfig shouldBe Anonymous
     formTemplate.displayHMRCLogo shouldBe false
@@ -240,7 +241,7 @@ class FormTemplatesIT extends ITSpec with FormTemplateSample with BeforeAndAfter
         DestinationId("HMRCDMS"),
         SdesDestination.Dms,
         "TSTHMRCDMS",
-        AuthCtx(AuthInfo.GG),
+        ScopedExpr.normal(AuthCtx(AuthInfo.GG)),
         "ClassificationType",
         "BusinessArea",
         DestinationIncludeIf.HandlebarValue("true"),

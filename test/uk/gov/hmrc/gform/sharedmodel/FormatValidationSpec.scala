@@ -63,7 +63,7 @@ class FormatValidationSpec extends Spec {
     reads.reads(json) shouldBe JsSuccess(
       FormComponent(
         id = FormComponentId(id),
-        `type` = Text(constraint, Value),
+        `type` = Text(constraint, ScopedExpr.normal(Value)),
         label = toSmartString(label),
         isPageHeading = false,
         helpText = None,

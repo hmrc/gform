@@ -32,7 +32,10 @@ class FormatParserSpec extends Spec {
     RoundingMode.defaultRoundingMode,
     Some(
       List(
-        SelectionCriteria(CsvColumnName("PortType"), SelectionCriteriaExpr(FormCtx(FormComponentId("travelMethod"))))
+        SelectionCriteria(
+          CsvColumnName("PortType"),
+          SelectionCriteriaExpr(ScopedExpr.normal(FormCtx(FormComponentId("travelMethod"))))
+        )
       )
     ),
     EmailVerification.NoVerification
@@ -303,7 +306,7 @@ class FormatParserSpec extends Spec {
             List(
               SelectionCriteria(
                 CsvColumnName("PortType"),
-                SelectionCriteriaExpr(FormCtx(FormComponentId("travelMethod")))
+                SelectionCriteriaExpr(ScopedExpr.normal(FormCtx(FormComponentId("travelMethod"))))
               )
             )
           )

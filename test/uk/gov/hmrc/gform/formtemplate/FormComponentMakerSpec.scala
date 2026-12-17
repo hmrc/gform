@@ -50,7 +50,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
       NoFormat,
       SmartString(
         LocalisedString(Map(LangADT.En -> "You need to tell us about {0}.")),
-        List(LastOption(FormComponentId("producedAlcohol")))
+        List(ScopedExpr.normal(LastOption(FormComponentId("producedAlcohol"))))
       ),
       None
     )
@@ -199,7 +199,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |}
                                                                  |""".stripMargin))
     val result = formComponentMaker.textOpt
-    result shouldBe Right(Text(TextWithRestrictions(0, 1000), Value))
+    result shouldBe Right(Text(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value)))
   }
 
   it should "parse text component with both prefix and suffix" in {
@@ -217,7 +217,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
     result shouldBe Right(
       Text(
         TextWithRestrictions(0, 1000),
-        Value,
+        ScopedExpr.normal(Value),
         prefix = Some(toSmartString("prefixTest")),
         suffix = Some(toSmartString("suffixTest"))
       )
@@ -235,7 +235,9 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |}
                                                                  |""".stripMargin))
     val result = formComponentMaker.textOpt
-    result shouldBe Right(Text(TextWithRestrictions(0, 1000), Value, prefix = Some(toSmartString("prefixTest"))))
+    result shouldBe Right(
+      Text(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value), prefix = Some(toSmartString("prefixTest")))
+    )
   }
 
   it should "parse text component with only suffix" in {
@@ -249,7 +251,9 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |}
                                                                  |""".stripMargin))
     val result = formComponentMaker.textOpt
-    result shouldBe Right(Text(TextWithRestrictions(0, 1000), Value, suffix = Some(toSmartString("suffixTest"))))
+    result shouldBe Right(
+      Text(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value), suffix = Some(toSmartString("suffixTest")))
+    )
   }
 
   it should "return error when format is not valid for text" in {
@@ -280,7 +284,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |}
                                                                  |""".stripMargin))
     val result = formComponentMaker.textOpt
-    result shouldBe Right(TextArea(TextWithRestrictions(0, 1000), Value, dataThreshold = None))
+    result shouldBe Right(TextArea(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value), dataThreshold = None))
   }
 
   it should "parse multiline text component with no of rows" in {
@@ -295,7 +299,9 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |}
                                                                  |""".stripMargin))
     val result = formComponentMaker.textOpt
-    result shouldBe Right(TextArea(TextWithRestrictions(0, 1000), Value, rows = 7, dataThreshold = None))
+    result shouldBe Right(
+      TextArea(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value), rows = 7, dataThreshold = None)
+    )
   }
 
   it should "parse multiline text component with displayCharCount false" in {
@@ -311,7 +317,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |""".stripMargin))
     val result = formComponentMaker.textOpt
     result shouldBe Right(
-      TextArea(TextWithRestrictions(0, 1000), Value, displayCharCount = false, dataThreshold = None)
+      TextArea(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value), displayCharCount = false, dataThreshold = None)
     )
   }
 
@@ -327,7 +333,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |}
                                                                  |""".stripMargin))
     val result = formComponentMaker.textOpt
-    result shouldBe Right(TextArea(TextWithRestrictions(0, 1000), Value, dataThreshold = None))
+    result shouldBe Right(TextArea(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value), dataThreshold = None))
   }
 
   it should "parse multiline text component without displayCharCount" in {
@@ -341,7 +347,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |}
                                                                  |""".stripMargin))
     val result = formComponentMaker.textOpt
-    result shouldBe Right(TextArea(TextWithRestrictions(0, 1000), Value, dataThreshold = None))
+    result shouldBe Right(TextArea(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value), dataThreshold = None))
   }
 
   it should "return error when format is not valid for multiline text" in {
@@ -379,7 +385,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
     result shouldBe Right(
       FormComponent(
         FormComponentId("id1"),
-        Text(TextWithRestrictions(0, 1000), Value),
+        Text(TextWithRestrictions(0, 1000), ScopedExpr.normal(Value)),
         toSmartString("Field 1"),
         false,
         None,
@@ -512,8 +518,8 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
           List(
             MiniSummaryRow.ValueRow(
               Some(SmartString(LocalisedString(Map(LangADT.En -> "Sort Code")), List())),
-              MiniSummaryListValue.Reference(FormCtx(FormComponentId("sortCode"))),
-              Some(IncludeIf(Equals(Constant("2"), Constant("3")))),
+              MiniSummaryListValue.Reference(FormComponentId("sortCode")),
+              Some(IncludeIf(ScopedBooleanExpr.normal(Equals(Constant("2"), Constant("3"))))),
               None,
               None
             ),
@@ -522,15 +528,15 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
             ),
             MiniSummaryRow.ValueRow(
               None,
-              MiniSummaryListValue.AnyExpr(Add(Constant("2"), Constant("3"))),
-              Some(IncludeIf(Equals(Constant("15"), Constant("11")))),
+              MiniSummaryListValue.AnyExpr(ScopedExpr.normal(Add(Constant("2"), Constant("3")))),
+              Some(IncludeIf(ScopedBooleanExpr.normal(Equals(Constant("15"), Constant("11"))))),
               None,
               None
             ),
             MiniSummaryRow.ValueRow(
               None,
-              MiniSummaryListValue.AnyExpr(Add(Constant("2"), Constant("3"))),
-              Some(IncludeIf(Equals(Constant("11"), Constant("11")))),
+              MiniSummaryListValue.AnyExpr(ScopedExpr.normal(Add(Constant("2"), Constant("3")))),
+              Some(IncludeIf(ScopedBooleanExpr.normal(Equals(Constant("11"), Constant("11"))))),
               Some(PageId("atlId")),
               None
             ),
@@ -547,14 +553,17 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
               Some(SmartString(LocalisedString(Map(LangADT.En -> "Number + Date")), List())),
               SmartString(
                 LocalisedString(Map(LangADT.En -> "{0} - {1}")),
-                List(FormCtx(FormComponentId("numericAmount")), FormCtx(FormComponentId("enteredDate")))
+                List(
+                  ScopedExpr.normal(FormCtx(FormComponentId("numericAmount"))),
+                  ScopedExpr.normal(FormCtx(FormComponentId("enteredDate")))
+                )
               ),
-              Some(IncludeIf(Equals(Constant("1"), Constant("1")))),
+              Some(IncludeIf(ScopedBooleanExpr.normal(Equals(Constant("1"), Constant("1"))))),
               None,
               Some(TaskId("taskId"))
             )
           ),
-          DisplayInSummary(IsFalse),
+          DisplayInSummary(ScopedBooleanExpr.normal(IsFalse)),
           Some(KeyDisplayWidth.M)
         ),
         SmartString(LocalisedString(Map(LangADT.En -> "summaryListLabel")), List()),
@@ -671,7 +680,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                 TableValue(
                   SmartString(
                     LocalisedString(Map(LangADT.En -> "{0}")),
-                    List(FormCtx(FormComponentId("value1")))
+                    List(ScopedExpr.normal(FormCtx(FormComponentId("value1"))))
                   ),
                   None,
                   None,
@@ -680,14 +689,14 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                 TableValue(
                   SmartString(
                     LocalisedString(Map(LangADT.En -> "{0}")),
-                    List(FormCtx(FormComponentId("value2")))
+                    List(ScopedExpr.normal(FormCtx(FormComponentId("value2"))))
                   ),
                   None,
                   None,
                   None
                 )
               ),
-              Some(IncludeIf(TopLevelRef(BooleanExprId("expression")))),
+              Some(IncludeIf(ScopedBooleanExpr.normal(TopLevelRef(BooleanExprId("expression"))))),
               Option.empty[Dynamic]
             ),
             TableValueRow(
@@ -701,14 +710,14 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                 TableValue(
                   SmartString(
                     LocalisedString(Map(LangADT.En -> "{0}")),
-                    List(FormCtx(FormComponentId("value3")))
+                    List(ScopedExpr.normal(FormCtx(FormComponentId("value3"))))
                   ),
                   None,
                   Some(2),
                   None
                 )
               ),
-              Some(IncludeIf(TopLevelRef(BooleanExprId("expression")))),
+              Some(IncludeIf(ScopedBooleanExpr.normal(TopLevelRef(BooleanExprId("expression"))))),
               Option.empty[Dynamic]
             ),
             TableValueRow(
@@ -722,7 +731,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                 TableValue(
                   SmartString(
                     LocalisedString(Map(LangADT.En -> "{0}")),
-                    List(FormCtx(FormComponentId("total1")))
+                    List(ScopedExpr.normal(FormCtx(FormComponentId("total1"))))
                   ),
                   Some("header-xxl"),
                   None,
@@ -731,7 +740,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                 TableValue(
                   SmartString(
                     LocalisedString(Map(LangADT.En -> "{0}")),
-                    List(FormCtx(FormComponentId("total2")))
+                    List(ScopedExpr.normal(FormCtx(FormComponentId("total2"))))
                   ),
                   Some("header-xxl"),
                   None,
@@ -779,7 +788,9 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |}
                                                                  |""".stripMargin))
     val result = formComponentMaker.optFieldValue().map(_.`type`)
-    result shouldBe Right(Address(false, List(), false, Some(FormCtx(FormComponentId("userAddress")))))
+    result shouldBe Right(
+      Address(false, List(), false, Some(ScopedExpr.normal(FormCtx(FormComponentId("userAddress")))))
+    )
   }
 
   it should "parse Address with auth.itmpAddress value" in {
@@ -793,7 +804,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |}
                                                                  |""".stripMargin))
     val result = formComponentMaker.optFieldValue().map(_.`type`)
-    result shouldBe Right(Address(false, List(), false, Some(AuthCtx(AuthInfo.ItmpAddress))))
+    result shouldBe Right(Address(false, List(), false, Some(ScopedExpr.normal(AuthCtx(AuthInfo.ItmpAddress)))))
   }
 
   it should "parse Overseas Address with FormCtx value" in {
@@ -813,7 +824,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
       List(OverseasAddress.Configurable.Mandatory.Line2, OverseasAddress.Configurable.Mandatory.Postcode),
       List(OverseasAddress.Configurable.Optional.City),
       true,
-      Some(FormCtx(FormComponentId("userAddress"))),
+      Some(ScopedExpr.normal(FormCtx(FormComponentId("userAddress")))),
       true
     )
     result shouldBe Right(expected)
@@ -836,7 +847,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
       List(OverseasAddress.Configurable.Mandatory.Line2, OverseasAddress.Configurable.Mandatory.Postcode),
       List(OverseasAddress.Configurable.Optional.City),
       true,
-      Some(AuthCtx(AuthInfo.ItmpAddress)),
+      Some(ScopedExpr.normal(AuthCtx(AuthInfo.ItmpAddress))),
       true
     )
     result shouldBe Right(expected)
@@ -896,7 +907,7 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
                                                                  |}
                                                                  |""".stripMargin))
     formComponentMaker.optFieldValue().map(_.displayInSummary) shouldBe Right(
-      Some(DisplayInSummary(IsFalse))
+      Some(DisplayInSummary(ScopedBooleanExpr.normal(IsFalse)))
     )
   }
 
@@ -914,8 +925,8 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
     val result = formComponentMaker.optFieldValue().map(_.`type`)
 
     val expected = Button(
-      FormCtx(FormComponentId("reference")),
-      Multiply(FormCtx(FormComponentId("amount")), Constant("100")),
+      ScopedExpr.normal(FormCtx(FormComponentId("reference"))),
+      ScopedExpr.normal(Multiply(FormCtx(FormComponentId("amount")), Constant("100"))),
       false,
       None
     )
@@ -958,8 +969,8 @@ class FormComponentMakerSpec extends AnyFlatSpecLike with Matchers with FormTemp
         None,
         Some(toSmartString("Upload another file")),
         Some(toSmartString("If you have finished uploading your files you can continue to the next page")),
-        Some(Constant("2")),
-        Some(FormCtx(FormComponentId("maxFileUploads")))
+        Some(ScopedExpr.normal(Constant("2"))),
+        Some(ScopedExpr.normal(FormCtx(FormComponentId("maxFileUploads"))))
       ),
       toSmartString("Upload a file"),
       isPageHeading = false,
