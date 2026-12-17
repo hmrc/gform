@@ -16,7 +16,7 @@
 
 package uk.gov.hmrc.gform.formtemplate
 
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ ScopedBooleanExpr, ScopedExpr }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ CountIf, ScopedBooleanExpr, ScopedExpr, SpreadsheetColumnCtx }
 import cats.data.NonEmptyList
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.prop.TableDrivenPropertyChecks
@@ -1117,7 +1117,7 @@ class FormTemplateValidatorSpec
       )
       val info = mkFormComponent(
         "info",
-        InformationMessage(StandardInfo, SmartString(toLocalisedString("{0}"), List(countIf))),
+        InformationMessage(StandardInfo, SmartString(toLocalisedString("{0}"), List(ScopedExpr.normal(countIf)))),
         false
       )
       val formTemplate = mkFormTemplate(List(mkSectionNonRepeatingPage(formComponents = List(upload, info))))
