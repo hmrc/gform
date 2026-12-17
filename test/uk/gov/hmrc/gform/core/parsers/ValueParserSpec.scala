@@ -1183,9 +1183,11 @@ class ValueParserSpec extends Spec with TableDrivenPropertyChecks {
     val res = ValueParser.validate("${upload.countIf(column.Status = 'Y')}")
     res.toOption.value should be(
       TextExpression(
-        CountIf(
-          FormComponentId("upload"),
-          Equals(SpreadsheetColumnCtx(FormComponentId("upload"), "Status"), Constant("Y"))
+        ScopedExpr.normal(
+          CountIf(
+            FormComponentId("upload"),
+            Equals(SpreadsheetColumnCtx(FormComponentId("upload"), "Status"), Constant("Y"))
+          )
         )
       )
     )
@@ -1196,11 +1198,13 @@ class ValueParserSpec extends Spec with TableDrivenPropertyChecks {
     val id = FormComponentId("employeesFile")
     res.toOption.value should be(
       TextExpression(
-        CountIf(
-          id,
-          And(
-            Not(Equals(SpreadsheetColumnCtx(id, "isCurrentlyEmployed"), Constant("Y"))),
-            GreaterThan(SpreadsheetColumnCtx(id, "age"), Constant("18"))
+        ScopedExpr.normal(
+          CountIf(
+            id,
+            And(
+              Not(Equals(SpreadsheetColumnCtx(id, "isCurrentlyEmployed"), Constant("Y"))),
+              GreaterThan(SpreadsheetColumnCtx(id, "age"), Constant("18"))
+            )
           )
         )
       )
@@ -1215,11 +1219,13 @@ class ValueParserSpec extends Spec with TableDrivenPropertyChecks {
     def col(n: String) = SpreadsheetColumnDateCtx(id, n)
     res.toOption.value should be(
       TextExpression(
-        CountIf(
-          id,
-          And(
-            DateBefore(col("startDate"), DateValueExpr(TodayDateExprValue)),
-            DateAfter(col("endDate"), DateExprWithOffset(col("startDate"), OffsetYMD(OffsetUnit.Day(1))))
+        ScopedExpr.normal(
+          CountIf(
+            id,
+            And(
+              DateBefore(col("startDate"), DateValueExpr(TodayDateExprValue)),
+              DateAfter(col("endDate"), DateExprWithOffset(col("startDate"), OffsetYMD(OffsetUnit.Day(1))))
+            )
           )
         )
       )
