@@ -557,15 +557,19 @@ class ApplicationModule(context: Context)
     materializer
   )
 
+  logger.info("Scheduling form templates reload in 5 seconds")
   actorSystem.scheduler.scheduleOnce(
     scala.concurrent.duration.Duration(5, "seconds")
   ) {
     if (configModule.isProd) {
       logger.info("Production mode, skipping form templates reload")
     } else {
-      testOnlyModule.testOnlyController.reloadTemplates().onComplete {
+      logger.info("Non production mode, running form templates reload")
+      try testOnlyModule.testOnlyController.reloadTemplates().onComplete {
         case scala.util.Success(_)  => logger.info("Form templates reload finished")
         case scala.util.Failure(ex) => logger.error("Form templates reload failed", ex)
+      } catch {
+        case scala.util.control.NonFatal(ex) => logger.error("Form templates reload could not be started", ex)
       }
     }
   }
