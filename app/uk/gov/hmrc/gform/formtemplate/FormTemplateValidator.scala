@@ -237,6 +237,12 @@ object FormTemplateValidator {
       fc.id
     }.toSet
 
+    val bulkUploadColumns: Map[FormComponentId, Set[String]] = formTemplate.formComponents {
+      case fc @ IsBulkUpload(bulkUpload) => fc.id -> bulkUpload.spreadsheet.map(_.id).toSet
+    }.toMap
+
+    val allBulkUploadIds: Set[FormComponentId] = bulkUploadColumns.keySet
+
     val nonExpressionComponentIds: Set[FormComponentId] = formTemplate.formComponents {
       case fc @ IsInformationMessage(_) => fc.id
       case fc @ IsTable(_)              => fc.id
@@ -386,6 +392,20 @@ object FormTemplateValidator {
         Invalid(s"${path.path}: $formComponentId is not a Choice in the form")
       case ReferenceInfo.ChoicesCountExpr(path, ChoicesCount(formComponentId)) if !allChoiceIds(formComponentId) =>
         Invalid(s"${path.path}: $formComponentId is not a Choice in the form")
+      case ReferenceInfo.SpreadsheetColumnExpr(path, SpreadsheetColumnCtx(formComponentId, _))
+          if formComponentId.value.isEmpty =>
+        Invalid(s"${path.path}: column.<name> can only be used inside countIf")
+      case ReferenceInfo.SpreadsheetColumnExpr(path, SpreadsheetColumnCtx(formComponentId, _))
+          if !allBulkUploadIds(formComponentId) =>
+        Invalid(s"${path.path}: $formComponentId is not a Bulk Upload component in the form")
+      case ReferenceInfo.SpreadsheetColumnExpr(path, SpreadsheetColumnCtx(formComponentId, column))
+          if !bulkUploadColumns(formComponentId).contains(column) =>
+        Invalid(
+          s"${path.path}: column '$column' is not defined in the spreadsheet of Bulk Upload $formComponentId. Available columns: ${bulkUploadColumns(formComponentId).toList.sorted
+            .mkString(", ")}"
+        )
+      case ReferenceInfo.CountIfExpr(path, CountIf(formComponentId, _)) if !allBulkUploadIds(formComponentId) =>
+        Invalid(s"${path.path}: $formComponentId is not a Bulk Upload component in the form")
       case ReferenceInfo.TaskStatusExpr(path, TaskStatus(taskId)) if !allTaskIds(taskId) =>
         Invalid(s"${path.path}: ${taskId.id} is not a Task id in the form")
       case DisplayAsEnteredExpr(path, DisplayAsEntered(formComponentId)) if !allTextAreaIds(formComponentId) =>
@@ -1918,6 +1938,8 @@ object FormTemplateValidator {
       case DisplayAsEntered(_)                 => Valid
       case CountSelectedChoices(_)             => Valid
       case ChoicesCount(_)                     => Valid
+      case SpreadsheetColumnCtx(_, _)          => Valid
+      case CountIf(_, _)                       => Valid
       case TaskStatus(_)                       => Valid
       case LookupOps(_, _)                     => Valid
     }
