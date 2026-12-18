@@ -98,7 +98,7 @@ import uk.gov.hmrc.play.audit.http.HttpAuditing
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
 
 import java.util.concurrent.TimeUnit
-import scala.concurrent.{ Future, Promise }
+import scala.concurrent.Future
 import scala.concurrent.duration._
 
 class ApplicationLoader extends play.api.ApplicationLoader {
@@ -560,11 +560,12 @@ class ApplicationModule(context: Context)
   actorSystem.scheduler.scheduleOnce(
     scala.concurrent.duration.Duration(5, "seconds")
   ) {
-    if (!configModule.isProd) {
-      val promise = Promise[Unit]()
+    if (configModule.isProd) {
+      logger.info("Production mode, skipping form templates reload")
+    } else {
       testOnlyModule.testOnlyController.reloadTemplates().onComplete {
-        case scala.util.Success(_)  => promise.success(())
-        case scala.util.Failure(ex) => promise.failure(ex)
+        case scala.util.Success(_)  => logger.info("Form templates reload finished")
+        case scala.util.Failure(ex) => logger.error("Form templates reload failed", ex)
       }
     }
   }
