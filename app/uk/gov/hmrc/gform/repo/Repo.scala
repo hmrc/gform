@@ -21,6 +21,8 @@ import cats.instances.long._
 import cats.syntax.either._
 import cats.syntax.eq._
 import com.mongodb.ReadPreference
+import org.apache.pekko.NotUsed
+import org.apache.pekko.stream.scaladsl.Source
 import com.mongodb.client.result.UpdateResult
 import org.mongodb.scala.Document
 import org.mongodb.scala.bson.BsonValue
@@ -70,6 +72,12 @@ class Repo[T: OWrites: Manifest](
     .find()
     .toFuture()
     .map(_.toList)
+
+  def streamAll(): Source[T, NotUsed] = Source.fromPublisher(
+    underlying.collection
+      .withReadPreference(ReadPreference.secondaryPreferred)
+      .find()
+  )
 
   def get(id: String): Future[T] =
     find(id).map(_.getOrElse(throw new NoSuchElementException(s"$name for given id: '$id' not found")))

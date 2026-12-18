@@ -20,6 +20,8 @@ import cats.implicits._
 import com.fasterxml.jackson.databind.JsonNode
 import com.typesafe.config.{ ConfigFactory, ConfigRenderOptions }
 import org.apache.commons.text.StringEscapeUtils
+import org.apache.pekko.stream.Materializer
+import org.apache.pekko.stream.scaladsl.Sink
 import org.apache.pekko.util.ByteString
 import org.slf4j.LoggerFactory
 import play.api.http.HttpEntity
@@ -59,7 +61,7 @@ class TestOnlyController(
   des: DesAlgebra[Future],
   testOnlyFormService: TestOnlyFormService,
   handler: RequestHandlerAlg[FOpt]
-)(implicit ex: ExecutionContext)
+)(implicit ex: ExecutionContext, materializer: Materializer)
     extends BaseController(controllerComponents) {
   private val logger = LoggerFactory.getLogger(getClass)
 
@@ -473,24 +475,26 @@ class TestOnlyController(
       )
   }
 
-  def reloadTemplates(): Future[Unit] =
-    for {
-      formTemplateRaws <- testOnlyFormService.getAllFormTemplates()
-      _ <- {
-        logger.info(s"Redeploying ${formTemplateRaws.size} form templates...")
-        formTemplateRaws.traverse { formTemplateRaw =>
-          handler
-            .handleRequest(formTemplateRaw, updateHistory = false)
-            .fold(
-              err => logger.error(s"Unable to redeploy form template '${formTemplateRaw._id.value}'. Error: $err"),
-              _ => {
-                logger.info(s"Successfully redeployed form template '${formTemplateRaw._id.value}'")
-                ()
-              }
-            )
-        }
+  def reloadTemplates(): Future[Unit] = {
+    logger.info("Redeploying form templates...")
+    // Templates are read through a cursor and redeployed with bounded parallelism (backpressure), so only a few are in memory at once
+    testOnlyFormService
+      .streamAllFormTemplates()
+      .mapAsync(8)(redeployTemplate)
+      .runWith(Sink.fold(0)((count, _) => count + 1))
+      .map(count => logger.info(s"Redeployed $count form templates"))
+  }
+
+  private def redeployTemplate(formTemplateRaw: FormTemplateRaw): Future[Unit] =
+    handler
+      .handleRequest(formTemplateRaw, updateHistory = false)
+      .fold(
+        err => logger.error(s"Unable to redeploy form template '${formTemplateRaw._id.value}'. Error: $err"),
+        _ => logger.info(s"Successfully redeployed form template '${formTemplateRaw._id.value}'")
+      )
+      .recover { case scala.util.control.NonFatal(e) =>
+        logger.error(s"Unable to redeploy form template '${formTemplateRaw._id.value}'", e)
       }
-    } yield ()
 }
 
 final case class RenderableDestination(

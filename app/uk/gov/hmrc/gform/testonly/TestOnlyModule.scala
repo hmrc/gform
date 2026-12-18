@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.gform.testonly
 
+import org.apache.pekko.stream.Materializer
 import play.api.mvc.ControllerComponents
 import uk.gov.hmrc.gform.config.ConfigModule
 import uk.gov.hmrc.gform.des.DesConnector
@@ -41,7 +42,7 @@ class TestOnlyModule(
   destinationModule: DestinationModule,
   controllerComponents: ControllerComponents,
   submissionModule: SubmissionModule
-)(implicit ex: ExecutionContext) {
+)(implicit ex: ExecutionContext, materializer: Materializer) {
 
   val enrolmentConnector =
     new EnrolmentConnector(

@@ -32,6 +32,9 @@ import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations._
 import uk.gov.hmrc.gform.sharedmodel.{ HandlebarsSchemaId, HandlebarsTemplateId }
 
 import java.time.Instant
+import org.apache.pekko.NotUsed
+import org.apache.pekko.stream.scaladsl.Source
+
 import scala.concurrent.{ ExecutionContext, Future }
 
 trait FormTemplateAlgebra[F[_]] {
@@ -68,7 +71,7 @@ class FormTemplateService(
       case other              => throw new RuntimeException(s"Expected JsObject type, got $other")
     }
 
-  def getAll(): Future[List[FormTemplateRaw]] = formTemplateRawRepo.findAll()
+  def streamAll(): Source[FormTemplateRaw, NotUsed] = formTemplateRawRepo.streamAll()
 
   def delete(formTemplateId: FormTemplateId): FOpt[DeleteResults] =
     for {
