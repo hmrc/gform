@@ -19,6 +19,9 @@ package uk.gov.hmrc.gform.formtemplate
 import cats.data.EitherT
 import cats.implicits._
 import munit.FunSuite
+import org.apache.pekko.actor.ActorSystem
+import org.apache.pekko.stream.Materializer
+import org.apache.pekko.stream.scaladsl.{ Sink, Source }
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito._
 import play.api.libs.json.{ JsObject, JsString }
@@ -277,20 +280,23 @@ class FormTemplateServiceSuite extends FunSuite with ExampleData {
     }
   }
 
-  test("FormTemplateService.getAll should retrieve all raw form templates") {
+  test("FormTemplateService.streamAll should stream all raw form templates") {
     val env = newTestEnv()
     import env._
 
-    val rawJs1 = JsObject(Seq("_id" -> JsString("form-1")))
-    val rawJs2 = JsObject(Seq("_id" -> JsString("form-2")))
-    val templates = List(FormTemplateRaw(rawJs1), FormTemplateRaw(rawJs2))
+    val templates = List(
+      FormTemplateRaw(JsObject(Seq("_id" -> JsString("form-1")))),
+      FormTemplateRaw(JsObject(Seq("_id" -> JsString("form-2"))))
+    )
 
-    when(formTemplateRawRepo.findAll())
-      .thenReturn(Future.successful(templates))
+    when(formTemplateRawRepo.streamAll()).thenReturn(Source(templates))
 
-    service.getAll().map { result =>
-      assertEquals(result, templates)
-    }
+    val system = ActorSystem("FormTemplateServiceSuite")
+    service
+      .streamAll()
+      .runWith(Sink.seq)(Materializer(system))
+      .map(result => assertEquals(result.toList, templates))
+      .andThen { case _ => system.terminate() }
   }
 
   test("FormTemplateService.save should save a form template raw") {

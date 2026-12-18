@@ -28,6 +28,9 @@ import uk.gov.hmrc.gform.save4later.FormMongoCache
 import uk.gov.hmrc.gform.core.FOpt
 import uk.gov.hmrc.gform.BuildInfo
 
+import org.apache.pekko.NotUsed
+import org.apache.pekko.stream.scaladsl.Source
+
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import cats.implicits._
@@ -229,5 +232,5 @@ class TestOnlyFormService(
            .map(_ => ())
   } yield ()
 
-  def getAllFormTemplates(): Future[List[FormTemplateRaw]] = formTemplateService.getAll()
+  def streamAllFormTemplates(): Source[FormTemplateRaw, NotUsed] = formTemplateService.streamAll()
 }
