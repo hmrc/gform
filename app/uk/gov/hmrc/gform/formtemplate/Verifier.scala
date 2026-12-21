@@ -83,6 +83,7 @@ trait Verifier {
       _ <- fromOptA(
              FormTemplateValidator.validateInvalidReferences(formTemplate, allExpressions, expressionIds).toEither
            )
+      _ <- fromOptA(FormTemplateValidator.validateUniqueSpreadsheetColumnIds(formTemplate).toEither)
       _ <- fromOptA(
              FormTemplateValidator
                .validateSpreadsheetColumnReferences(

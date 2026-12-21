@@ -18,16 +18,17 @@ package uk.gov.hmrc.gform.bulkupload
 
 import julienrf.json.derived
 import play.api.libs.json.OFormat
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.ColumnId
 
 sealed trait BulkUploadResult extends Product with Serializable {
-  def merge(): List[Map[String, String]] = this match {
+  def merge(): List[Map[ColumnId, String]] = this match {
     case BulkUploadResult.Ok(data) => data
-    case BulkUploadResult.Error(_) => List.empty[Map[String, String]]
+    case BulkUploadResult.Error(_) => List.empty[Map[ColumnId, String]]
   }
 }
 
 object BulkUploadResult {
-  case class Ok(data: List[Map[String, String]]) extends BulkUploadResult
+  case class Ok(data: List[Map[ColumnId, String]]) extends BulkUploadResult
   case class Error(error: String) extends BulkUploadResult
 
   implicit val format: OFormat[BulkUploadResult] = derived.oformat()

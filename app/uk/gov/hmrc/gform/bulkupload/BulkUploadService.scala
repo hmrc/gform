@@ -22,7 +22,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import scala.concurrent.Future
 import scala.util.Using
 import uk.gov.hmrc.gform.objectstore.ObjectStoreConnector
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ BulkUpload, SpreadsheetColumn }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ BulkUpload, ColumnId, SpreadsheetColumn }
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.objectstore.client.ObjectSummaryWithMd5
 
@@ -59,10 +59,10 @@ object BulkUploadService {
     }
 
     def generateXlsx(bulkUpload: BulkUpload): Array[Byte] =
-      buildWorkbook(bulkUpload.spreadsheet, List.empty[Map[String, String]])
+      buildWorkbook(bulkUpload.spreadsheet, List.empty[Map[ColumnId, String]])
   }
 
-  private def buildWorkbook(columns: List[SpreadsheetColumn], data: List[Map[String, String]]): Array[Byte] =
+  private def buildWorkbook(columns: List[SpreadsheetColumn], data: List[Map[ColumnId, String]]): Array[Byte] =
     Using.resource(new XSSFWorkbook()) { workBook =>
       val sheet = workBook.createSheet("Sheet1")
       val style = workBook.createCellStyle()

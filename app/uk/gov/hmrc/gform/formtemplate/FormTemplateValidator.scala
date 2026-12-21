@@ -206,13 +206,36 @@ object FormTemplateValidator {
     Monoid.combineAll(results)
   }
 
-  private def bulkUploadColumnsLookup(formTemplate: FormTemplate): Map[FormComponentId, Set[String]] =
+  private def bulkUploadColumnsLookup(formTemplate: FormTemplate): Map[FormComponentId, Set[ColumnId]] =
     formTemplate.formComponents { case fc @ IsBulkUpload(bulkUpload) =>
       fc.id -> bulkUpload.spreadsheet.map(_.id).toSet
     }.toMap
 
+  def validateUniqueSpreadsheetColumnIds(formTemplate: FormTemplate): ValidationResult = {
+    val columnOwners: List[(ColumnId, FormComponentId)] =
+      formTemplate.formComponents { case fc @ IsBulkUpload(bulkUpload) =>
+        bulkUpload.spreadsheet.map(_.id -> fc.id)
+      }.flatten
+
+    val results: List[ValidationResult] = columnOwners
+      .groupBy { case (columnId, _) => columnId }
+      .toList
+      .sortBy { case (columnId, _) => columnId.value }
+      .collect {
+        case (columnId, owners) if owners.size > 1 =>
+          Invalid(
+            s"Spreadsheet column id '${columnId.value}' is used ${owners.size} times (in Bulk Upload ${owners
+              .map { case (_, fcId) => fcId.value }
+              .distinct
+              .mkString(", ")}). Column ids must be unique within the form"
+          )
+      }
+
+    Monoid.combineAll(results)
+  }
+
   private def validateSpreadsheetColumn(
-    bulkUploadColumns: Map[FormComponentId, Set[String]],
+    bulkUploadColumns: Map[FormComponentId, Set[ColumnId]],
     path: TemplatePath,
     spreadsheetColumnCtx: SpreadsheetColumnCtx
   ): ValidationResult = {
@@ -220,9 +243,11 @@ object FormTemplateValidator {
     bulkUploadColumns.get(formComponentId) match {
       case None =>
         Invalid(s"${path.path}: $formComponentId is not a Bulk Upload component in the form")
-      case Some(columns) if !columns.contains(column) =>
+      case Some(columns) if !columns.contains(ColumnId(column)) =>
         Invalid(
-          s"${path.path}: column '$column' is not defined in the spreadsheet of Bulk Upload $formComponentId. Available columns: ${columns.toList.sorted
+          s"${path.path}: column '$column' is not defined in the spreadsheet of Bulk Upload $formComponentId. Available columns: ${columns.toList
+            .map(_.value)
+            .sorted
             .mkString(", ")}"
         )
       case _ => Valid

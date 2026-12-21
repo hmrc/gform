@@ -31,7 +31,7 @@ import uk.gov.hmrc.gform.sharedmodel.form.Submitted
 import uk.gov.hmrc.gform.sharedmodel._
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.InternalLink.PageLink
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.{ Destinations, PrintSection }
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ AnyDate, BulkUpload, BulletedList, CalendarDate, Checkbox, Choice, ChoicesAvailable, ChoicesSelected, ColumnType, Constant, CtUTR, DataRetrieveCtx, DataRetrieveDateCtx, DataRole, Date, DateAfter, DateBefore, DateCtx, DateExprWithOffset, DateFormCtxVar, DateFunction, DateProjection, DateValueExpr, DisplayAsEntered, Dynamic, Equals, ExprWithPath, FormComponent, FormComponentId, FormComponentValidator, FormCtx, FormStartDateExprValue, FormTemplate, GreaterThan, HideZeroDecimals, Horizontal, IfElse, IncludeIf, IndexOf, IndexOfDataRetrieveCtx, InformationMessage, Instruction, IsTrue, LeafExpr, LinkCtx, LookupColumn, Mandatory, Not, NumberedList, Offset, OffsetUnit, OffsetYMD, OptionData, OptionDataValue, Page, PageId, PostcodeLookup, Radio, SaUTR, Section, ShortText, SpreadsheetColumn, StandardInfo, SubjectForms, SummariseGroupAsGrid, TaxPeriodDate, TemplatePath, Text, TextArea, TextWithRestrictions, TodayDateExprValue, TypeAhead, UkVrn, ValidIf, Value, Vertical }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ AnyDate, BulkUpload, BulletedList, CalendarDate, Checkbox, Choice, ChoicesAvailable, ChoicesSelected, ColumnId, ColumnType, Constant, CtUTR, DataRetrieveCtx, DataRetrieveDateCtx, DataRole, Date, DateAfter, DateBefore, DateCtx, DateExprWithOffset, DateFormCtxVar, DateFunction, DateProjection, DateValueExpr, DisplayAsEntered, Dynamic, Equals, ExprWithPath, FormComponent, FormComponentId, FormComponentValidator, FormCtx, FormStartDateExprValue, FormTemplate, GreaterThan, HideZeroDecimals, Horizontal, IfElse, IncludeIf, IndexOf, IndexOfDataRetrieveCtx, InformationMessage, Instruction, IsTrue, LeafExpr, LinkCtx, LookupColumn, Mandatory, Not, NumberedList, Offset, OffsetUnit, OffsetYMD, OptionData, OptionDataValue, Page, PageId, PostcodeLookup, Radio, SaUTR, Section, ShortText, SpreadsheetColumn, StandardInfo, SubjectForms, SummariseGroupAsGrid, TaxPeriodDate, TemplatePath, Text, TextArea, TextWithRestrictions, TodayDateExprValue, TypeAhead, UkVrn, ValidIf, Value, Vertical }
 
 class FormTemplateValidatorSpec
     extends AnyWordSpecLike with Matchers with FormTemplateSupport with TableDrivenPropertyChecks {
@@ -50,16 +50,16 @@ class FormTemplateValidatorSpec
 
     "accept one primary, one secondary and unique titles" in {
       val columns = List(
-        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
-        SpreadsheetColumn("date", "Date", mandatory = true, Some(DataRole.Secondary), ColumnType.Date),
-        SpreadsheetColumn("amount", "Amount", mandatory = false, None, ColumnType.Number)
+        SpreadsheetColumn(ColumnId("name"), "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
+        SpreadsheetColumn(ColumnId("date"), "Date", mandatory = true, Some(DataRole.Secondary), ColumnType.Date),
+        SpreadsheetColumn(ColumnId("amount"), "Amount", mandatory = false, None, ColumnType.Number)
       )
       validateBulkUpload(columns, Some(10)) shouldBe Valid
     }
 
     "reject spreadsheet without primary column" in {
       val columns = List(
-        SpreadsheetColumn("name", "Name", mandatory = true, None, ColumnType.Text)
+        SpreadsheetColumn(ColumnId("name"), "Name", mandatory = true, None, ColumnType.Text)
       )
       validateBulkUpload(columns) shouldBe Invalid(
         "bulkUpload spreadsheet must have exactly one column with role 'primary', found 0"
@@ -68,8 +68,8 @@ class FormTemplateValidatorSpec
 
     "reject spreadsheet with two primary columns" in {
       val columns = List(
-        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
-        SpreadsheetColumn("date", "Date", mandatory = true, Some(DataRole.Primary), ColumnType.Date)
+        SpreadsheetColumn(ColumnId("name"), "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
+        SpreadsheetColumn(ColumnId("date"), "Date", mandatory = true, Some(DataRole.Primary), ColumnType.Date)
       )
       validateBulkUpload(columns) shouldBe Invalid(
         "bulkUpload spreadsheet must have exactly one column with role 'primary', found 2"
@@ -78,9 +78,9 @@ class FormTemplateValidatorSpec
 
     "reject spreadsheet with two secondary columns" in {
       val columns = List(
-        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
-        SpreadsheetColumn("date", "Date", mandatory = true, Some(DataRole.Secondary), ColumnType.Date),
-        SpreadsheetColumn("amount", "Amount", mandatory = true, Some(DataRole.Secondary), ColumnType.Number)
+        SpreadsheetColumn(ColumnId("name"), "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
+        SpreadsheetColumn(ColumnId("date"), "Date", mandatory = true, Some(DataRole.Secondary), ColumnType.Date),
+        SpreadsheetColumn(ColumnId("amount"), "Amount", mandatory = true, Some(DataRole.Secondary), ColumnType.Number)
       )
       validateBulkUpload(columns) shouldBe Invalid(
         "bulkUpload spreadsheet can have at most one column with role 'secondary', found 2"
@@ -89,23 +89,23 @@ class FormTemplateValidatorSpec
 
     "reject blank column title" in {
       val columns = List(
-        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
-        SpreadsheetColumn("  ", "  ", mandatory = true, None, ColumnType.Text)
+        SpreadsheetColumn(ColumnId("name"), "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
+        SpreadsheetColumn(ColumnId("  "), "  ", mandatory = true, None, ColumnType.Text)
       )
       validateBulkUpload(columns) shouldBe Invalid("bulkUpload spreadsheet column titles must not be blank")
     }
 
     "reject duplicate column titles ignoring case and surrounding spaces" in {
       val columns = List(
-        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
-        SpreadsheetColumn("name", " name ", mandatory = true, None, ColumnType.Text)
+        SpreadsheetColumn(ColumnId("name"), "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text),
+        SpreadsheetColumn(ColumnId("name"), " name ", mandatory = true, None, ColumnType.Text)
       )
       validateBulkUpload(columns) shouldBe Invalid("bulkUpload spreadsheet has duplicate column titles: name")
     }
 
     "reject file size limit which is not positive" in {
       val columns = List(
-        SpreadsheetColumn("name", "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text)
+        SpreadsheetColumn(ColumnId("name"), "Name", mandatory = true, Some(DataRole.Primary), ColumnType.Text)
       )
       validateBulkUpload(columns, Some(0)) shouldBe Invalid("bulkUpload fileSizeLimit must be greater than 0")
     }
@@ -1111,7 +1111,7 @@ class FormTemplateValidatorSpec
         "upload",
         BulkUpload(
           SubjectForms(toSmartString("a"), toSmartString("as")),
-          List(SpreadsheetColumn("status", "Status", mandatory = true, None, ColumnType.Text)),
+          List(SpreadsheetColumn(ColumnId("status"), "Status", mandatory = true, None, ColumnType.Text)),
           None,
           true
         ),
@@ -1219,8 +1219,8 @@ class FormTemplateValidatorSpec
               BulkUpload(
                 SubjectForms(toSmartString("a"), toSmartString("as")),
                 List(
-                  SpreadsheetColumn("status", "Status", mandatory = true, None, ColumnType.Text),
-                  SpreadsheetColumn("dob", "Date of birth", mandatory = true, None, ColumnType.Date)
+                  SpreadsheetColumn(ColumnId("status"), "Status", mandatory = true, None, ColumnType.Text),
+                  SpreadsheetColumn(ColumnId("dob"), "Date of birth", mandatory = true, None, ColumnType.Date)
                 ),
                 None,
                 true
@@ -1308,6 +1308,43 @@ class FormTemplateValidatorSpec
         formTemplate.copy(destinations = ExampleData.destinationList.copy(destinations = NonEmptyList.of(destination)))
       run(formTemplate = withDestination) shouldBe Invalid(
         "destinations.[id=transition].includeIf: column 'nope' is not defined in the spreadsheet of Bulk Upload upload. Available columns: dob, status"
+      )
+    }
+  }
+
+  "validateUniqueSpreadsheetColumnIds" should {
+    def bulkUpload(id: String, columnIds: String*): FormComponent =
+      mkFormComponent(
+        id,
+        BulkUpload(
+          SubjectForms(toSmartString("a"), toSmartString("as")),
+          columnIds.toList.map(columnId =>
+            SpreadsheetColumn(ColumnId(columnId), columnId, mandatory = true, None, ColumnType.Text)
+          ),
+          None,
+          true
+        ),
+        false
+      )
+
+    def run(formComponents: FormComponent*): ValidationResult =
+      FormTemplateValidator.validateUniqueSpreadsheetColumnIds(
+        mkFormTemplate(List(mkSectionNonRepeatingPage(formComponents = formComponents.toList)))
+      )
+
+    "accept column ids which are unique across all bulk uploads" in {
+      run(bulkUpload("upload1", "name", "dob"), bulkUpload("upload2", "status", "age")) shouldBe Valid
+    }
+
+    "reject a column id used by two different bulk uploads" in {
+      run(bulkUpload("upload1", "name", "dob"), bulkUpload("upload2", "name", "age")) shouldBe Invalid(
+        "Spreadsheet column id 'name' is used 2 times (in Bulk Upload upload1, upload2). Column ids must be unique within the form"
+      )
+    }
+
+    "reject a column id used twice in the same bulk upload" in {
+      run(bulkUpload("upload1", "name", "name")) shouldBe Invalid(
+        "Spreadsheet column id 'name' is used 2 times (in Bulk Upload upload1). Column ids must be unique within the form"
       )
     }
   }

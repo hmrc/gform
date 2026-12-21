@@ -611,8 +611,16 @@ object SubjectForms {
   implicit val format: Format[SubjectForms] = derived.oformat()
 }
 
+final case class ColumnId(value: String) extends AnyVal
+
+object ColumnId {
+  implicit val format: Format[ColumnId] = JsonUtils.valueClassFormat[ColumnId, String](ColumnId.apply, _.value)
+  implicit val keyReads: KeyReads[ColumnId] = key => JsSuccess(ColumnId(key))
+  implicit val keyWrites: KeyWrites[ColumnId] = _.value
+}
+
 final case class SpreadsheetColumn(
-  id: String,
+  id: ColumnId,
   title: String, // Handle only english spreadsheet
   mandatory: Boolean,
   role: Option[DataRole],
