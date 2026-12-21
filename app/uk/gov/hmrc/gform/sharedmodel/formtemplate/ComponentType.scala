@@ -614,7 +614,7 @@ object SubjectForms {
 final case class ColumnId(value: String) extends AnyVal
 
 object ColumnId {
-  implicit val format: Format[ColumnId] = JsonUtils.valueClassFormat[ColumnId, String](ColumnId.apply, _.value)
+  implicit val format: Format[ColumnId] = ValueClassFormat.simpleFormat(ColumnId.apply)(_.value)
   implicit val keyReads: KeyReads[ColumnId] = key => JsSuccess(ColumnId(key))
   implicit val keyWrites: KeyWrites[ColumnId] = _.value
 }
