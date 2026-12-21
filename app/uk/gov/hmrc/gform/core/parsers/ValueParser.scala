@@ -166,9 +166,16 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
 
   lazy val dataRetrieveDate: Parser[DateExpr] = dataRetrieveDateOffset | dataRetrieveDateExpr
 
-  lazy val spreadsheetColumnDate: Parser[DateExpr] = "column" ~ "." ~ alphabeticOnly ~ offsetYMD.? ^^ {
-    case _ ~ _ ~ column ~ maybeOffset =>
-      val date = SpreadsheetColumnDateCtx(ValueParser.unresolvedSpreadsheetId, column)
+  // Keywords used as prefix (form., auth., ...) or suffix (.sum, .count, .country, ...) elsewhere are excluded.
+  lazy val spreadsheetColumnRef: Parser[(FormComponentId, String)] =
+    FormComponentId.unanchoredIdValidation.filter(id => !ValueParser.nonComponentPrefixes(id)) ~
+      ("." ~> alphabeticOnly.filter(column => !ValueParser.reservedSuffixes(column))) <~ not(".") ^^ {
+        case value ~ column => FormComponentId(value) -> column
+      }
+
+  lazy val spreadsheetColumnDate: Parser[DateExpr] = spreadsheetColumnRef ~ offsetYMD.? ^^ {
+    case (fcId, column) ~ maybeOffset =>
+      val date = SpreadsheetColumnDateCtx(fcId, column)
       maybeOffset.fold[DateExpr](date)(offset => DateExprWithOffset(date, offset))
   }
 
@@ -253,6 +260,9 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
     | "form" ~ "." ~ "lang" ^^ { _ =>
       LangCtx
     }
+    | spreadsheetColumnRef ^^ { case (fcId, column) =>
+      SpreadsheetColumnCtx(fcId, column)
+    }
     | FormComponentId.unanchoredIdValidation ~ "." ~ addressDetail ^^ { case value ~ _ ~ addressDetail =>
       AddressLens(FormComponentId(value), addressDetail)
     }
@@ -289,12 +299,8 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
     | "link" ~ "." ~ internalLinkParser ^^ { case _ ~ _ ~ internalLink =>
       LinkCtx(internalLink)
     }
-    | "column" ~ "." ~ alphabeticOnly ^^ { case _ ~ _ ~ column =>
-      SpreadsheetColumnCtx(ValueParser.unresolvedSpreadsheetId, column)
-    }
-    | FormComponentId.unanchoredIdValidation ~ ".countIf(" ~ p4 ~ ")" ^^ { case value ~ _ ~ cond ~ _ =>
-      val fcId = FormComponentId(value)
-      CountIf(fcId, ValueParser.resolveColumns(fcId, cond))
+    | "countIf(" ~> p4 <~ ")" ^^ { cond =>
+      CountIf(cond)
     }
     | FormComponentId.unanchoredIdValidation ~ ".column." ~ alphabeticOnly ~ ".count('" ~ alphaNumericWithSpace ~ "')" ^^ {
       case value ~ _ ~ column ~ _ ~ count ~ _ =>
@@ -771,60 +777,11 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
 
 object ValueParser extends ValueParser with PackratParsingHelper {
 
-  // Placeholder produced by `column.<name>`; replaced with the enclosing countIf's component id.
-  val unresolvedSpreadsheetId: FormComponentId = FormComponentId("")
+  private val nonComponentPrefixes: Set[String] = Set("form", "user", "auth", "param", "link", "dataRetrieve")
 
-  def resolveColumns(fcId: FormComponentId, cond: BooleanExpr): BooleanExpr = {
-    def e(expr: Expr): Expr = expr match {
-      case SpreadsheetColumnCtx(FormComponentId(""), column) => SpreadsheetColumnCtx(fcId, column)
-      case DateCtx(x)                                        => DateCtx(d(x))
-      case DateFunction(DateProjection.Day(x))               => DateFunction(DateProjection.Day(d(x)))
-      case DateFunction(DateProjection.Month(x))             => DateFunction(DateProjection.Month(d(x)))
-      case DateFunction(DateProjection.Year(x))              => DateFunction(DateProjection.Year(d(x)))
-      case DateFunction(DateProjection.TaxYear(x))           => DateFunction(DateProjection.TaxYear(d(x)))
-      case Add(l, r)                                         => Add(e(l), e(r))
-      case Subtraction(l, r)                                 => Subtraction(e(l), e(r))
-      case Multiply(l, r)                                    => Multiply(e(l), e(r))
-      case Divide(l, r)                                      => Divide(e(l), e(r))
-      case Else(l, r)                                        => Else(e(l), e(r))
-      case HideZeroDecimals(x)                               => HideZeroDecimals(e(x))
-      case Sum(x)                                            => Sum(e(x))
-      case Typed(x, tpe)                                     => Typed(e(x), tpe)
-      case StringOps(x, fn)                                  => StringOps(e(x), fn)
-      case Concat(xs)                                        => Concat(xs.map(e))
-      case LookupOps(x, fn)                                  => LookupOps(e(x), fn)
-      case IfElse(c, l, r)                                   => IfElse(b(c), e(l), e(r))
-      case other                                             => other
-    }
-    def d(dExpr: DateExpr): DateExpr = dExpr match {
-      case SpreadsheetColumnDateCtx(FormComponentId(""), column) => SpreadsheetColumnDateCtx(fcId, column)
-      case DateExprWithOffset(x, offset)                         => DateExprWithOffset(d(x), offset)
-      case DateIfElse(c, l, r)                                   => DateIfElse(b(c), d(l), d(r))
-      case DateOrElse(l, r)                                      => DateOrElse(d(l), d(r))
-      case EarliestOf(xs)                                        => EarliestOf(xs.map(d))
-      case LatestOf(xs)                                          => LatestOf(xs.map(d))
-      case other                                                 => other
-    }
-    def b(be: BooleanExpr): BooleanExpr = be match {
-      case Forall(x)                 => Forall(b(x))
-      case Exists(x)                 => Exists(b(x))
-      case Not(x)                    => Not(b(x))
-      case Or(l, r)                  => Or(b(l), b(r))
-      case And(l, r)                 => And(b(l), b(r))
-      case Equals(l, r)              => Equals(e(l), e(r))
-      case GreaterThan(l, r)         => GreaterThan(e(l), e(r))
-      case GreaterThanOrEquals(l, r) => GreaterThanOrEquals(e(l), e(r))
-      case LessThan(l, r)            => LessThan(e(l), e(r))
-      case LessThanOrEquals(l, r)    => LessThanOrEquals(e(l), e(r))
-      case Contains(f, v)            => Contains(f, e(v))
-      case In(v, ds)                 => In(e(v), ds)
-      case MatchRegex(x, regex)      => MatchRegex(e(x), regex)
-      case DateBefore(l, r)          => DateBefore(d(l), d(r))
-      case DateAfter(l, r)           => DateAfter(d(l), d(r))
-      case other                     => other
-    }
-    b(cond)
-  }
+  private val reservedSuffixes: Set[String] =
+    Set("sum", "count", "index", "column", "first", "periodTo", "periodFrom", "periodDue") ++
+      Set("line1", "line2", "line3", "line4", "postcode", "country")
 
   def validate(expression: String): Opt[ValueExpr] = validateWithParser(expression, exprDeterminer).map(_.rewrite)
 

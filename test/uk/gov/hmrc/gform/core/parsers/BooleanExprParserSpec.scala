@@ -264,18 +264,12 @@ class BooleanExprParserSpec extends AnyFlatSpec with Matchers with EitherValues 
 
   }
 
-  it should "fail to parse eeitt.businessUserx = XYZ}" in {
+  it should "parse eeitt.businessUserx = XYZ as a spreadsheet column reference (rejected later by template validation)" in {
     val res = BooleanExprParser.validate("${eeitt.businessUserx=XYZ}")
 
-    res should be(Symbol("left"))
-
-    res.left.value match {
-      case UnexpectedState(msg) =>
-        msg shouldBe ("""Unable to parse expression ${eeitt.businessUserx=XYZ}.
-                         |Errors:
-                         |'}' expected but '.' found""".stripMargin)
-      case _ => fail("expected an UnexpectedState")
-    }
+    res shouldBe Right(
+      Equals(SpreadsheetColumnCtx(FormComponentId("eeitt"), "businessUserx"), FormCtx(FormComponentId("XYZ")))
+    )
   }
 
   it should "parse true" in {

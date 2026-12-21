@@ -41,15 +41,31 @@ sealed trait DateExpr {
     case DateValueExpr(_) => Nil
     case SpreadsheetColumnDateCtx(id, c) =>
       ExprWithPath(TemplatePath.leaf, SpreadsheetColumnCtx(id, c)).referenceInfos
-    case DateFormCtxVar(formCtx)       => ReferenceInfo.FormCtxExpr(TemplatePath.leaf, formCtx) :: Nil
-    case DateExprWithOffset(dExpr, _)  => dExpr.referenceInfos
-    case HmrcTaxPeriodCtx(formCtx, _)  => ReferenceInfo.FormCtxExpr(TemplatePath.leaf, formCtx) :: Nil
-    case DataRetrieveDateCtx(_, _)     => Nil
-    case DateIfElse(_, field1, field2) => field1.referenceInfos ++ field2.referenceInfos
-    case DateOrElse(field1, field2)    => field1.referenceInfos ++ field2.referenceInfos
-    case DateConstructExpr(dm, year)   => dm.referenceInfos ++ ExprWithPath(TemplatePath.leaf, year).referenceInfos
-    case EarliestOf(exprs)             => exprs.flatMap(_.referenceInfos)
-    case LatestOf(exprs)               => exprs.flatMap(_.referenceInfos)
+    case DateFormCtxVar(formCtx)      => ReferenceInfo.FormCtxExpr(TemplatePath.leaf, formCtx) :: Nil
+    case DateExprWithOffset(dExpr, _) => dExpr.referenceInfos
+    case HmrcTaxPeriodCtx(formCtx, _) => ReferenceInfo.FormCtxExpr(TemplatePath.leaf, formCtx) :: Nil
+    case DataRetrieveDateCtx(_, _)    => Nil
+    case DateIfElse(cond, field1, field2) =>
+      LeafExpr(TemplatePath.leaf, cond).flatMap(_.referenceInfos) ++ field1.referenceInfos ++ field2.referenceInfos
+    case DateOrElse(field1, field2)  => field1.referenceInfos ++ field2.referenceInfos
+    case DateConstructExpr(dm, year) => dm.referenceInfos ++ ExprWithPath(TemplatePath.leaf, year).referenceInfos
+    case EarliestOf(exprs)           => exprs.flatMap(_.referenceInfos)
+    case LatestOf(exprs)             => exprs.flatMap(_.referenceInfos)
+  }
+
+  // Boolean conditions nested inside this date expression (from date if-else)
+  def conditions: List[BooleanExpr] = this match {
+    case DateIfElse(cond, field1, field2) => cond :: field1.conditions ++ field2.conditions
+    case DateExprWithOffset(dExpr, _)     => dExpr.conditions
+    case DateOrElse(field1, field2)       => field1.conditions ++ field2.conditions
+    case DateConstructExpr(dm, _)         => dm.conditions
+    case EarliestOf(exprs)                => exprs.flatMap(_.conditions)
+    case LatestOf(exprs)                  => exprs.flatMap(_.conditions)
+    case DateValueExpr(_)                 => Nil
+    case SpreadsheetColumnDateCtx(_, _)   => Nil
+    case DateFormCtxVar(_)                => Nil
+    case HmrcTaxPeriodCtx(_, _)           => Nil
+    case DataRetrieveDateCtx(_, _)        => Nil
   }
 
   def maybeFormCtx: List[FormCtx] = this match {

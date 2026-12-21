@@ -16,7 +16,8 @@
 
 package uk.gov.hmrc.gform.formtemplate
 
-import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ CountIf, ScopedBooleanExpr, ScopedExpr, SpreadsheetColumnCtx }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.{ BooleanExpr, CountIf, DateIfElse, Expr, LessThan, Period, PeriodFn, ScopedBooleanExpr, ScopedExpr, SpreadsheetColumnCtx, SpreadsheetColumnDateCtx, Subtraction }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.{ Destination, DestinationId, DestinationIncludeIf }
 import cats.data.NonEmptyList
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.prop.TableDrivenPropertyChecks
@@ -26,6 +27,7 @@ import uk.gov.hmrc.gform.Helpers.{ toLocalisedString, toSmartString }
 import uk.gov.hmrc.gform.core.parsers.ValueParser
 import uk.gov.hmrc.gform.core.{ Invalid, Opt, Valid, ValidationResult }
 import uk.gov.hmrc.gform.sharedmodel.DataRetrieve.Attribute
+import uk.gov.hmrc.gform.sharedmodel.form.Submitted
 import uk.gov.hmrc.gform.sharedmodel._
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.InternalLink.PageLink
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.{ Destinations, PrintSection }
@@ -1103,8 +1105,8 @@ class FormTemplateValidatorSpec
     }
   }
 
-  "validateInvalidReferences for countIf spreadsheet columns" should {
-    def run(countIf: CountIf): ValidationResult = {
+  "validateSpreadsheetColumnReferences for template expressions" should {
+    def run(expr: Expr): ValidationResult = {
       val upload = mkFormComponent(
         "upload",
         BulkUpload(
@@ -1117,27 +1119,196 @@ class FormTemplateValidatorSpec
       )
       val info = mkFormComponent(
         "info",
-        InformationMessage(StandardInfo, SmartString(toLocalisedString("{0}"), List(ScopedExpr.normal(countIf)))),
+        InformationMessage(StandardInfo, SmartString(toLocalisedString("{0}"), List(ScopedExpr.normal(expr)))),
         false
       )
       val formTemplate = mkFormTemplate(List(mkSectionNonRepeatingPage(formComponents = List(upload, info))))
-      FormTemplateValidator.validateInvalidReferences(
+      FormTemplateValidator.validateSpreadsheetColumnReferences(
         formTemplate,
         LeafExpr(TemplatePath.root, formTemplate),
-        List.empty[ExpressionId]
+        ExprSubstitutions(Map.empty),
+        BooleanExprSubstitutions(Map.empty)
       )
     }
     val upload = FormComponentId("upload")
+    val unknownColumnError =
+      "sections.fields.[id=info].infoText: column 'nope' is not defined in the spreadsheet of Bulk Upload upload. Available columns: status"
 
     "accept a column defined in the bulk upload" in {
-      run(CountIf(upload, Equals(SpreadsheetColumnCtx(upload, "status"), Constant("Y")))) shouldBe Valid
+      run(CountIf(Equals(SpreadsheetColumnCtx(upload, "status"), Constant("Y")))) shouldBe Valid
     }
 
     "reject an unknown column" in {
-      run(CountIf(upload, Equals(SpreadsheetColumnCtx(upload, "nope"), Constant("Y")))) shouldBe
+      run(CountIf(Equals(SpreadsheetColumnCtx(upload, "nope"), Constant("Y")))) shouldBe
         Invalid(
           "sections.fields.[id=info].infoText: column 'nope' is not defined in the spreadsheet of Bulk Upload upload. Available columns: status"
         )
+    }
+
+    "reject a column of a component which is not a bulk upload" in {
+      run(CountIf(Equals(SpreadsheetColumnCtx(FormComponentId("info"), "status"), Constant("Y")))) shouldBe
+        Invalid("sections.fields.[id=info].infoText: info is not a Bulk Upload component in the form")
+    }
+
+    "reject an unknown column nested inside a date function" in {
+      // countIf(year(TODAY) - year(upload.nope) < 50)
+      run(
+        CountIf(
+          LessThan(
+            Subtraction(
+              DateFunction(DateProjection.Year(DateValueExpr(TodayDateExprValue))),
+              DateFunction(DateProjection.Year(SpreadsheetColumnDateCtx(upload, "nope")))
+            ),
+            Constant("50")
+          )
+        )
+      ) shouldBe Invalid(unknownColumnError)
+    }
+
+    "reject an unknown column nested inside a period" in {
+      run(
+        Period(
+          DateCtx(SpreadsheetColumnDateCtx(upload, "nope")),
+          DateCtx(DateValueExpr(TodayDateExprValue)),
+          PeriodFn.Years
+        )
+      ) shouldBe
+        Invalid(unknownColumnError)
+    }
+
+    "reject an unknown column nested inside a date if-else condition" in {
+      run(
+        DateCtx(
+          DateIfElse(
+            Equals(SpreadsheetColumnCtx(upload, "nope"), Constant("Y")),
+            DateValueExpr(TodayDateExprValue),
+            DateValueExpr(TodayDateExprValue)
+          )
+        )
+      ) shouldBe Invalid(unknownColumnError)
+    }
+
+    "reject an unknown column in a date if-else condition inside a date comparison" in {
+      run(
+        CountIf(
+          DateBefore(
+            DateIfElse(
+              Equals(SpreadsheetColumnCtx(upload, "nope"), Constant("Y")),
+              DateValueExpr(TodayDateExprValue),
+              DateValueExpr(TodayDateExprValue)
+            ),
+            DateValueExpr(TodayDateExprValue)
+          )
+        )
+      ) shouldBe Invalid(unknownColumnError)
+    }
+
+    "accept a known column nested inside a date function" in {
+      run(DateFunction(DateProjection.Year(SpreadsheetColumnDateCtx(upload, "status")))) shouldBe Valid
+    }
+  }
+
+  "validateSpreadsheetColumnReferences" should {
+    val upload = FormComponentId("upload")
+    val formTemplate = mkFormTemplate(
+      List(
+        mkSectionNonRepeatingPage(formComponents =
+          List(
+            mkFormComponent(
+              "upload",
+              BulkUpload(
+                SubjectForms(toSmartString("a"), toSmartString("as")),
+                List(
+                  SpreadsheetColumn("status", "Status", mandatory = true, None, ColumnType.Text),
+                  SpreadsheetColumn("dob", "Date of birth", mandatory = true, None, ColumnType.Date)
+                ),
+                None,
+                true
+              ),
+              false
+            )
+          )
+        )
+      )
+    )
+
+    def run(
+      formTemplate: FormTemplate = formTemplate,
+      expressions: Map[ExpressionId, Expr] = Map.empty,
+      booleanExpressions: Map[BooleanExprId, BooleanExpr] = Map.empty
+    ): ValidationResult =
+      FormTemplateValidator.validateSpreadsheetColumnReferences(
+        formTemplate,
+        LeafExpr(TemplatePath.root, formTemplate),
+        ExprSubstitutions(expressions),
+        BooleanExprSubstitutions(booleanExpressions)
+      )
+
+    "accept known columns in expressions and booleanExpressions" in {
+      run(
+        expressions = Map(ExpressionId("x") -> CountIf(Equals(SpreadsheetColumnCtx(upload, "status"), Constant("Y")))),
+        booleanExpressions = Map(
+          BooleanExprId("b") -> DateAfter(
+            SpreadsheetColumnDateCtx(upload, "dob"),
+            DateValueExpr(TodayDateExprValue)
+          )
+        )
+      ) shouldBe Valid
+    }
+
+    "reject an unknown column nested inside a date function in an (unused) expression" in {
+      run(expressions =
+        Map(
+          ExpressionId("x") -> CountIf(
+            LessThan(DateFunction(DateProjection.Year(SpreadsheetColumnDateCtx(upload, "dobs"))), Constant("1975"))
+          )
+        )
+      ) shouldBe Invalid(
+        "expressions.x: column 'dobs' is not defined in the spreadsheet of Bulk Upload upload. Available columns: dob, status"
+      )
+    }
+
+    "reject an unknown column in an (unused) expression" in {
+      run(expressions =
+        Map(ExpressionId("x") -> CountIf(Equals(SpreadsheetColumnCtx(upload, "statuses"), Constant("Y"))))
+      ) shouldBe Invalid(
+        "expressions.x: column 'statuses' is not defined in the spreadsheet of Bulk Upload upload. Available columns: dob, status"
+      )
+    }
+
+    "reject an unknown date column in an (unused) boolean expression" in {
+      run(booleanExpressions =
+        Map(
+          BooleanExprId("b") -> DateAfter(SpreadsheetColumnDateCtx(upload, "dobs"), DateValueExpr(TodayDateExprValue))
+        )
+      ) shouldBe Invalid(
+        "booleanExpressions.b: column 'dobs' is not defined in the spreadsheet of Bulk Upload upload. Available columns: dob, status"
+      )
+    }
+
+    "reject a column of a component which is not a bulk upload in an expression" in {
+      run(expressions = Map(ExpressionId("x") -> SpreadsheetColumnCtx(FormComponentId("nope"), "status"))) shouldBe
+        Invalid("expressions.x: nope is not a Bulk Upload component in the form")
+    }
+
+    "reject an unknown column in a destination includeIf" in {
+      val destination = Destination.StateTransition(
+        DestinationId("transition"),
+        Submitted,
+        DestinationIncludeIf.IncludeIfValue(
+          IncludeIf(
+            ScopedBooleanExpr.normal(
+              GreaterThan(CountIf(Equals(SpreadsheetColumnCtx(upload, "nope"), Constant("Y"))), Constant("0"))
+            )
+          )
+        ),
+        failOnError = true
+      )
+      val withDestination =
+        formTemplate.copy(destinations = ExampleData.destinationList.copy(destinations = NonEmptyList.of(destination)))
+      run(formTemplate = withDestination) shouldBe Invalid(
+        "destinations.[id=transition].includeIf: column 'nope' is not defined in the spreadsheet of Bulk Upload upload. Available columns: dob, status"
+      )
     }
   }
 

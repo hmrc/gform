@@ -100,6 +100,9 @@ object BooleanExpr {
 
     def withPath(xs: Expr*): List[ExprWithPath] = xs.toList.map(x => ExprWithPath(path, x))
 
+    def dateExprs(left: DateExpr, right: DateExpr): List[ExprWithPath] =
+      withPath(left.leafExprs ++ right.leafExprs: _*) ++ (left.conditions ++ right.conditions).flatMap(loop)
+
     def loop(t: BooleanExpr): List[ExprWithPath] = t match {
       case Forall(booleanExpr: BooleanExpr)                => loop(booleanExpr)
       case Exists(booleanExpr: BooleanExpr)                => loop(booleanExpr)
@@ -117,8 +120,8 @@ object BooleanExpr {
       case In(value: Expr, dataSource: DataSource)         => withPath(value)
       case HasAnswer(left: FormCtx, right: FormCtx)        => withPath(left, right)
       case MatchRegex(expr: Expr, regex: Regex)            => withPath(expr)
-      case DateBefore(left: DateExpr, right: DateExpr)     => withPath(left.leafExprs ++ right.leafExprs: _*)
-      case DateAfter(left: DateExpr, right: DateExpr)      => withPath(left.leafExprs ++ right.leafExprs: _*)
+      case DateBefore(left: DateExpr, right: DateExpr)     => dateExprs(left, right)
+      case DateAfter(left: DateExpr, right: DateExpr)      => dateExprs(left, right)
       case FormPhase(value: FormPhaseValue)                => Nil
       case TopLevelRef(_)                                  => Nil
       case First(formCtx)                                  => withPath(formCtx)

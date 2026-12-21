@@ -208,7 +208,7 @@ final case class IndexOfInChoice(value: OptionDataValue, formComponentId: FormCo
 final case class IndexOfDataRetrieveCtx(ctx: DataRetrieveCtx, expr: Expr) extends Expr
 final case object CountryOfItmpAddress extends Expr
 final case class SpreadsheetColumnCtx(formComponentId: FormComponentId, column: String) extends Expr
-final case class CountIf(formComponentId: FormComponentId, cond: BooleanExpr) extends Expr
+final case class CountIf(cond: BooleanExpr) extends Expr
 
 sealed trait DateProjection extends Product with Serializable {
   def dateExpr: DateExpr
