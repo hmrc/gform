@@ -2028,9 +2028,9 @@ object FormTemplateValidator {
       val allFormComponentIds =
         (fieldIds(formTemplate.formKind.allSections) ++ formTemplate.destinations.allFormComponents.map(_.id)).toSet
 
-      emailParams.collect { case EmailParameter(_, expr) =>
-        implicitly[LeafExpr[Expr]]
-          .exprs(TemplatePath.root, expr.expr)
+      emailParams.collect { case EmailParameter(_, value) =>
+        implicitly[LeafExpr[SmartString]]
+          .exprs(TemplatePath.root, value)
           .flatMap(_.referenceInfos)
           .collect { case ReferenceInfo.FormCtxExpr(_, FormCtx(fcId)) => fcId }
           .filterNot(allFormComponentIds.contains)

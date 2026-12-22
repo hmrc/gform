@@ -62,6 +62,44 @@ class TextExtractorSuite extends FunSuite {
     )
   }
 
+  private val emailParametersTemplate = json"""{
+    "emailParameters": [
+      {
+        "emailTemplateVariable": "plain",
+        "value": "Plain value"
+      },
+      {
+        "emailTemplateVariable": "withCy",
+        "value": {
+          "en": "Hello $${name}",
+          "cy": "Helo $${name}"
+        }
+      }
+    ]
+  }"""
+
+  test("Extract emailParameters values") {
+    val rows = Translator(emailParametersTemplate, gformPaths).fetchRows
+    assertEquals(
+      rows.sortBy(_.path),
+      List(
+        Row(".emailParameters[0].value", "Plain value", ""),
+        Row(".emailParameters[1].value", "Hello ${name}", "Helo ${name}")
+      )
+    )
+  }
+
+  test("Import Welsh emailParameters values") {
+    val translator = Translator(emailParametersTemplate, gformPaths)
+    val rows = translator.fetchRows.map(_.copy(cy = "Test Welsh translation"))
+    val translatedJson = translator.translateJson(rows)
+    assertEquals(
+      translatedJson.hcursor.downField("emailParameters").downN(0).downField("value").focus.map(_.noSpaces),
+      Some("""{"en":"Plain value","cy":"Test Welsh translation"}""")
+    )
+    assertEquals(Translator(translatedJson, gformPaths).fetchRows, rows)
+  }
+
   test("Annotate whenOnlyOneChoiceRemains content") {
     val annotated = Translator(remainingChoiceTemplate, gformPaths).translateJsonDebug
     val rows = Translator(annotated, gformPaths).fetchRows

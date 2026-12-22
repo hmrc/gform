@@ -475,8 +475,8 @@ trait ExampleFormTemplate {
   def emailParameters =
     Some(
       NonEmptyList.of(
-        EmailParameter("fullName", ScopedExpr.normal(FormCtx(FormComponentId("directorFullName")))),
-        EmailParameter("email", ScopedExpr.normal(FormCtx(FormComponentId("directorEmail"))))
+        EmailParameter("fullName", toSmartString("{0}", List(FormCtx(FormComponentId("directorFullName"))))),
+        EmailParameter("email", toSmartString("{0}", List(FormCtx(FormComponentId("directorEmail")))))
       )
     )
 

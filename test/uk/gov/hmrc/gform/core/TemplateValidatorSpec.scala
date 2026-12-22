@@ -197,12 +197,15 @@ class TemplateValidatorSpec extends Spec {
       NonEmptyList.of(
         EmailParameter(
           "fullName",
-          ScopedExpr.normal(
-            Else(
-              FormCtx(FormComponentId("directorFullName")),
+          toSmartString(
+            "{0}",
+            List(
               Else(
-                FormCtx(FormComponentId("chairmanFullName")),
-                FormCtx(FormComponentId("ceoFullName"))
+                FormCtx(FormComponentId("directorFullName")),
+                Else(
+                  FormCtx(FormComponentId("chairmanFullName")),
+                  FormCtx(FormComponentId("ceoFullName"))
+                )
               )
             )
           )
@@ -226,12 +229,15 @@ class TemplateValidatorSpec extends Spec {
       NonEmptyList.of(
         EmailParameter(
           "fullName",
-          ScopedExpr.normal(
-            Else(
-              FormCtx(FormComponentId("directorFullName")),
+          toSmartString(
+            "{0}",
+            List(
               Else(
-                FormCtx(FormComponentId("chairmanFullName")),
-                FormCtx(FormComponentId("ceoFullName"))
+                FormCtx(FormComponentId("directorFullName")),
+                Else(
+                  FormCtx(FormComponentId("chairmanFullName")),
+                  FormCtx(FormComponentId("ceoFullName"))
+                )
               )
             )
           )
@@ -256,7 +262,7 @@ class TemplateValidatorSpec extends Spec {
 
     val newEmailParameters = Some(
       NonEmptyList.of(
-        EmailParameter("fullName", ScopedExpr.normal(FormCtx(FormComponentId("declarationFullName"))))
+        EmailParameter("fullName", toSmartString("{0}", List(FormCtx(FormComponentId("declarationFullName")))))
       )
     )
 
@@ -309,7 +315,7 @@ class TemplateValidatorSpec extends Spec {
       NonEmptyList.of(
         EmailParameter(
           "fieldEmailTemplateId",
-          ScopedExpr.normal(FormCtx(FormComponentId("fieldInAcknowledgementSection")))
+          toSmartString("{0}", List(FormCtx(FormComponentId("fieldInAcknowledgementSection"))))
         )
       )
     )
@@ -333,7 +339,7 @@ class TemplateValidatorSpec extends Spec {
         NonEmptyList.of(
           EmailParameter(
             "templateIdVariable",
-            ScopedExpr.normal(FormCtx(FormComponentId("fieldContainedInFormTemplate")))
+            toSmartString("{0}", List(FormCtx(FormComponentId("fieldContainedInFormTemplate"))))
           )
         )
       )
@@ -354,7 +360,7 @@ class TemplateValidatorSpec extends Spec {
         NonEmptyList.of(
           EmailParameter(
             "templateIdVariable",
-            ScopedExpr.normal(FormCtx(FormComponentId("fieldContainedInFormTemplate")))
+            toSmartString("{0}", List(FormCtx(FormComponentId("fieldContainedInFormTemplate"))))
           )
         )
       )

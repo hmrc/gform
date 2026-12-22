@@ -675,7 +675,8 @@ object Substituter {
     )
 
   implicit def emailParameterSubstituter[A](implicit
-    ev: Substituter[A, Expr]
+    ev: Substituter[A, Expr],
+    ev2: Substituter[A, BooleanExpr]
   ): Substituter[A, EmailParameter] = (substitutions, t) => t.copy(value = t.value(substitutions))
 
   implicit def expressionOutputSubstituter[A](implicit
