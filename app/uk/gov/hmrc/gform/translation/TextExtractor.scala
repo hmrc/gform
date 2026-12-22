@@ -463,6 +463,7 @@ object TextExtractor {
     )
 
   val exitPages = List(TraverseArray, Pure(DownField("exitPages")))
+  val emailParameters = List(TraverseArray, Pure(DownField("emailParameters")))
   val sections = List(TraverseArray, Pure(DownField("sections")))
   val fields = List(TraverseArray, Pure(DownField("fields"))) ++ sections
   val groupFields = List(TraverseArray, Pure(DownField("fields"))) ++ fields
@@ -518,6 +519,7 @@ object TextExtractor {
       List(Pure(DownField("description"))),
       Pure(DownField("label")) :: exitPages,
       Pure(DownField("exitMessage")) :: exitPages,
+      Pure(DownField("value")) :: emailParameters,
       Pure(DownField("title")) :: referrerConfig,
       Pure(DownField("exitMessage")) :: referrerConfig,
       List(Pure(DownField("shortName")), Pure(DownField("declarationSection"))),

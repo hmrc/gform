@@ -511,8 +511,8 @@ class ValueParserSpec extends Spec with TableDrivenPropertyChecks {
     Some(LocalisedEmailTemplateId("test-email-template-id-en", Some("test-email-template-id-cy"))),
     Some(
       NonEmptyList.of(
-        EmailParameter("fullName", ScopedExpr.normal(FormCtx("directorFullName"))),
-        EmailParameter("email", ScopedExpr.normal(FormCtx("directorEmail")))
+        EmailParameter("fullName", toSmartString("{0}", List(FormCtx("directorFullName")))),
+        EmailParameter("email", toSmartString("{0}", List(FormCtx("directorEmail"))))
       )
     ),
     None,

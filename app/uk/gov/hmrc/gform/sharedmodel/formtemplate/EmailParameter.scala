@@ -17,23 +17,15 @@
 package uk.gov.hmrc.gform.sharedmodel.formtemplate
 
 import play.api.libs.json._
+import uk.gov.hmrc.gform.sharedmodel.SmartString
 import uk.gov.hmrc.gform.sharedmodel.LocalisedString
 
-case class EmailParameter(emailTemplateVariable: String, value: ScopedExpr)
+case class EmailParameter(emailTemplateVariable: String, value: SmartString)
 object EmailParameter {
-  implicit val format: OFormat[EmailParameter] = {
-
-    val uploadTemplateReads: Reads[EmailParameter] =
-      for {
-        emailTemplateVariable <- (JsPath \ "emailTemplateVariable").read[String]
-        value                 <- (JsPath \ "value").read[TextExpression].map(_.expr)
-      } yield EmailParameter(emailTemplateVariable, value)
-
-    OFormatWithTemplateReadFallback(uploadTemplateReads)
-  }
+  implicit val format: OFormat[EmailParameter] = Json.format[EmailParameter]
 
   implicit val leafExprs: LeafExpr[EmailParameter] = (path: TemplatePath, t: EmailParameter) =>
-    LeafExpr(path + "value", t.value.expr)
+    LeafExpr(path + "value", t.value)
 }
 
 case class EmailTemplateVariable(emailTemplateVariableId: String) extends AnyVal
