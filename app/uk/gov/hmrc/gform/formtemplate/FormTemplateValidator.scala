@@ -30,6 +30,7 @@ import uk.gov.hmrc.gform.models.constraints.ReferenceInfo._
 import uk.gov.hmrc.gform.models.constraints.{ AddressLensChecker, FunctionsChecker, MutualReferenceChecker, ReferenceInfo }
 import uk.gov.hmrc.gform.sharedmodel.DataRetrieve.Attribute
 import uk.gov.hmrc.gform.sharedmodel._
+import uk.gov.hmrc.gform.sharedmodel.email.LocalisedEmailTemplateId
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.Dynamic.DataRetrieveBased
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.InternalLink.PageLink
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.StringFnc.{ ShowAsUtr, ShowAsVrn }
@@ -2041,6 +2042,15 @@ object FormTemplateValidator {
             s"The following email parameters are not fields in the form template's sections: ${invalidFields.mkString(", ")}"
           )
       }
+    }
+
+  def validateWelshEmailTemplateId(formTemplate: FormTemplate): ValidationResult =
+    formTemplate.emailTemplateId match {
+      case Some(LocalisedEmailTemplateId(en, None)) if formTemplate.languages.languages(LangADT.Cy) =>
+        Invalid(
+          s"Welsh is declared in 'languages', so welsh emailTemplateId is required, for example: 'emailTemplateId': {'en': '$en', 'cy': '${en}_cy'}"
+        )
+      case _ => Valid
     }
 
   def validateDates(formTemplate: FormTemplate): ValidationResult =

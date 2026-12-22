@@ -1,0 +1,37 @@
+{
+  "_id": "welsh-email-template-missing",
+  "formName": "Form name",
+  "version": 1,
+  "description": "Description",
+  "languages": [
+    "en",
+    "cy"
+  ],
+  "emailTemplateId": "confirmation",
+  "authConfig": {
+    "authModule": "anonymous"
+  },
+  "sections": [
+    {
+      "title": "Provide bank account details for a customs repayment",
+      "fields": [
+        {
+          "id": "claimantFullName",
+          "type": "text",
+          "format": "text(1,250)"
+        }
+      ]
+    }
+  ],
+  "acknowledgementSection": {
+    "title": "You have submitted customs repayment bank details",
+    "fields": []
+  },
+  "destinations": [
+    {
+      "id": "transitionToSubmitted",
+      "type": "stateTransition",
+      "requiredState": "Submitted"
+    }
+  ]
+}
