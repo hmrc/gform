@@ -91,11 +91,83 @@ class TextExtractorSuite extends FunSuite {
 
   test("Import Welsh emailParameters values") {
     val translator = Translator(emailParametersTemplate, gformPaths)
-    val rows = translator.fetchRows.map(_.copy(cy = "Test Welsh translation"))
+    val rows = translator.fetchRows.map(row => row.copy(cy = row.en + " CY"))
     val translatedJson = translator.translateJson(rows)
     assertEquals(
-      translatedJson.hcursor.downField("emailParameters").downN(0).downField("value").focus.map(_.noSpaces),
-      Some("""{"en":"Plain value","cy":"Test Welsh translation"}""")
+      translatedJson,
+      json"""{
+        "emailParameters": [
+          {
+            "emailTemplateVariable": "plain",
+            "value": {
+              "en": "Plain value",
+              "cy": "Plain value CY"
+            }
+          },
+          {
+            "emailTemplateVariable": "withCy",
+            "value": {
+              "en": "Hello $${name}",
+              "cy": "Hello $${name} CY"
+            }
+          }
+        ]
+      }"""
+    )
+    assertEquals(Translator(translatedJson, gformPaths).fetchRows, rows)
+  }
+
+  private val emailCodeParametersTemplate = json"""{
+    "emailCodeParameters": [
+      {
+        "emailTemplateVariable": "plain",
+        "value": "Plain value"
+      },
+      {
+        "emailTemplateVariable": "withCy",
+        "value": {
+          "en": "Hello world",
+          "cy": "Helo byd"
+        }
+      }
+    ]
+  }"""
+
+  test("Extract emailCodeParameters values") {
+    val rows = Translator(emailCodeParametersTemplate, gformPaths).fetchRows
+    assertEquals(
+      rows.sortBy(_.path),
+      List(
+        Row(".emailCodeParameters[0].value", "Plain value", ""),
+        Row(".emailCodeParameters[1].value", "Hello world", "Helo byd")
+      )
+    )
+  }
+
+  test("Import Welsh emailCodeParameters values") {
+    val translator = Translator(emailCodeParametersTemplate, gformPaths)
+    val rows = translator.fetchRows.map(row => row.copy(cy = row.en + " CY"))
+    val translatedJson = translator.translateJson(rows)
+    assertEquals(
+      translatedJson,
+      json"""{
+        "emailCodeParameters": [
+          {
+            "emailTemplateVariable": "plain",
+            "value": {
+              "en": "Plain value",
+              "cy": "Plain value CY"
+            }
+          },
+          {
+            "emailTemplateVariable": "withCy",
+            "value": {
+              "en": "Hello world",
+              "cy": "Hello world CY"
+            }
+          }
+        ]
+      }"""
     )
     assertEquals(Translator(translatedJson, gformPaths).fetchRows, rows)
   }
