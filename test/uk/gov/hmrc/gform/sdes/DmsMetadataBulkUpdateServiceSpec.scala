@@ -181,6 +181,9 @@ class DmsMetadataBulkUpdateServiceSpec
       val result = f.update().loneElement
       result.error shouldBe None
       result.workItemIds shouldBe List(workItemId.toString)
+      result.updatedFiles shouldBe List(
+        DmsMetadataFileMatch(fileName, subDirectory, Some("BAD"), Some("Q"), matched = true, Some("GOOD"), Some("Q"))
+      )
     }
 
     "not update a file whose metadata has changed since it was reviewed" in {

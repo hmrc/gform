@@ -80,12 +80,17 @@ object DmsMetadataBulkUpdateRequest {
     Json.using[Json.WithDefaultValues].format[DmsMetadataBulkUpdateRequest]
 }
 
+/** `formId` and `classificationType` are the file's values when it was read. For a file in an update result they are
+  * the values before the update, and `newFormId` and `newClassificationType` the values it was updated to
+  */
 final case class DmsMetadataFileMatch(
   fileName: String,
   subDirectory: Option[String],
   formId: Option[String],
   classificationType: Option[String],
-  matched: Boolean
+  matched: Boolean,
+  newFormId: Option[String] = None,
+  newClassificationType: Option[String] = None
 )
 
 object DmsMetadataFileMatch {
@@ -280,7 +285,12 @@ class DmsMetadataBulkUpdateService(
                       workItemIds <- sequentially(submissions)(resend(envelopeId, _))
                     } yield DmsMetadataEnvelopeUpdateResult(
                       envelopeId.value,
-                      actions.map(_._1.fileMatch),
+                      actions.map { case (loaded, xml, _) =>
+                        loaded.fileMatch.copy(
+                          newFormId = readAttribute(xml, formIdAttribute),
+                          newClassificationType = readAttribute(xml, classificationTypeAttribute)
+                        )
+                      },
                       workItemIds,
                       None
                     )
