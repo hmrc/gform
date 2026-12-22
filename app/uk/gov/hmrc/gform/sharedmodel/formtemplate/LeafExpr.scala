@@ -67,9 +67,9 @@ final case class ExprWithPath(path: TemplatePath, expr: Expr) {
     case l @ LinkCtx(_)                           => ReferenceInfo.LinkCtxExpr(path, l) :: Nil
     case DateCtx(DataRetrieveDateCtx(id, a))      => ReferenceInfo.DataRetrieveCtxExpr(path, DataRetrieveCtx(id, a)) :: Nil
     case DateCtx(dateExpr)                        => dateExpr.referenceInfos
-    case DateFunction(value)                      => ReferenceInfo.DateFunctionExpr(path, value) :: Nil
-    case p @ Period(_, _, _)                      => ReferenceInfo.PeriodExpr(path, p) :: Nil
-    case p @ Between(_, _, _)                     => ReferenceInfo.BetweenExpr(path, p) :: Nil
+    case DateFunction(value)                      => ReferenceInfo.DateFunctionExpr(path, value) :: value.dateExpr.referenceInfos
+    case p @ Period(dateCtx1, dateCtx2, _)        => ReferenceInfo.PeriodExpr(path, p) :: toReferenceInfo(dateCtx1, dateCtx2)
+    case p @ Between(dateCtx1, dateCtx2, _)       => ReferenceInfo.BetweenExpr(path, p) :: toReferenceInfo(dateCtx1, dateCtx2)
     case d @ DataRetrieveCtx(_, _)                => ReferenceInfo.DataRetrieveCtxExpr(path, d) :: Nil
     case d @ DataRetrieveCount(_)                 => ReferenceInfo.DataRetrieveCountExpr(path, d) :: Nil
     case c @ LookupColumn(_, _)                   => ReferenceInfo.LookupColumnExpr(path, c) :: Nil
@@ -92,6 +92,8 @@ final case class ExprWithPath(path: TemplatePath, expr: Expr) {
     case lastOption @ LastOption(_)               => ReferenceInfo.LastOptionExpr(path, lastOption) :: Nil
     case s @ CountSelectedChoices(_)              => ReferenceInfo.CountSelectedChoicesExpr(path, s) :: Nil
     case c @ ChoicesCount(_)                      => ReferenceInfo.ChoicesCountExpr(path, c) :: Nil
+    case b @ SpreadsheetColumnCtx(_, _)           => ReferenceInfo.SpreadsheetColumnExpr(path, b) :: Nil
+    case CountIf(cond)                            => booleanExprRefInfo(cond)
     case t @ TaskStatus(_)                        => ReferenceInfo.TaskStatusExpr(path, t) :: Nil
     case c @ DisplayAsEntered(_)                  => ReferenceInfo.DisplayAsEnteredExpr(path, c) :: Nil
     case l @ LookupOps(expr, _)                   => ReferenceInfo.LookupOpsExpr(path, l) :: toReferenceInfo(expr)

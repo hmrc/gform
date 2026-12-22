@@ -594,7 +594,8 @@ object Button {
 case class BulkUpload(
   subjectForms: SubjectForms,
   spreadsheet: List[SpreadsheetColumn],
-  fileSizeLimit: Option[Int]
+  fileSizeLimit: Option[Int],
+  strict: Boolean
 ) extends ComponentType
 
 object BulkUpload {
@@ -610,7 +611,16 @@ object SubjectForms {
   implicit val format: Format[SubjectForms] = derived.oformat()
 }
 
+final case class ColumnId(value: String) extends AnyVal
+
+object ColumnId {
+  implicit val format: Format[ColumnId] = ValueClassFormat.simpleFormat(ColumnId.apply)(_.value)
+  implicit val keyReads: KeyReads[ColumnId] = key => JsSuccess(ColumnId(key))
+  implicit val keyWrites: KeyWrites[ColumnId] = _.value
+}
+
 final case class SpreadsheetColumn(
+  id: ColumnId,
   title: String, // Handle only english spreadsheet
   mandatory: Boolean,
   role: Option[DataRole],
@@ -721,7 +731,7 @@ object ComponentType {
         )
       case Button(reference, amountInPence, _, _) =>
         List(ExprWithPath(path, reference.expr)) ++ List(ExprWithPath(path, amountInPence.expr))
-      case BulkUpload(_, _, _) => Nil // No expressions should be used in spreadsheet definition
+      case BulkUpload(_, _, _, _) => Nil // No expressions should be used in spreadsheet definition
     }
 
 }

@@ -73,6 +73,8 @@ object BooleanExprSubstituter extends Substituter[BooleanExprSubstitutions, Form
         case LastOption(_)                     => t
         case CountSelectedChoices(_)           => t
         case ChoicesCount(_)                   => t
+        case SpreadsheetColumnCtx(_, _)        => t
+        case CountIf(cond)                     => CountIf(cond(substitutions))
         case TaskStatus(_)                     => t
         case DisplayAsEntered(_)               => t
         case LookupOps(expr, fn)               => LookupOps(substitute(substitutions, expr), fn)

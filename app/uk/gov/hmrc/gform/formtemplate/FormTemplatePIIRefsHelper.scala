@@ -149,9 +149,12 @@ object FormTemplatePIIRefsHelper {
       case LastOption(FormComponentId(value))                     => List(value)
       case CountSelectedChoices(FormComponentId(value))           => List(value)
       case ChoicesCount(FormComponentId(value))                   => List(value)
-      case TaskStatus(TaskId(value))                              => List(value)
-      case DisplayAsEntered(FormComponentId(value))               => List(value)
-      case LookupOps(expr, _)                                     => extractRefs(expr)
+      case SpreadsheetColumnCtx(FormComponentId(value), _)        => List(value)
+      case CountIf(cond) =>
+        implicitly[LeafExpr[BooleanExpr]].exprs(TemplatePath.root, cond).map(_.expr).flatMap(extractRefs)
+      case TaskStatus(TaskId(value))                => List(value)
+      case DisplayAsEntered(FormComponentId(value)) => List(value)
+      case LookupOps(expr, _)                       => extractRefs(expr)
     }
 
   implicit class JsLookupResultOps(result: JsLookupResult) {

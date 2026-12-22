@@ -1179,6 +1179,102 @@ class ValueParserSpec extends Spec with TableDrivenPropertyChecks {
     )
   }
 
+  it should "parse countIf(upload.Status = 'Y')" in {
+    val res = ValueParser.validate("${countIf(upload.Status = 'Y')}")
+    res.toOption.value should be(
+      TextExpression(
+        ScopedExpr.normal(
+          CountIf(Equals(SpreadsheetColumnCtx(FormComponentId("upload"), "Status"), Constant("Y")))
+        )
+      )
+    )
+  }
+
+  it should "parse countIf with negation and conjunction over spreadsheet columns" in {
+    val res =
+      ValueParser.validate("${countIf(!employeesFile.isCurrentlyEmployed = 'Y' && employeesFile.empAge < 50)}")
+    val id = FormComponentId("employeesFile")
+    res.toOption.value should be(
+      TextExpression(
+        ScopedExpr.normal(
+          CountIf(
+            And(
+              Not(Equals(SpreadsheetColumnCtx(id, "isCurrentlyEmployed"), Constant("Y"))),
+              LessThan(SpreadsheetColumnCtx(id, "empAge"), Constant("50"))
+            )
+          )
+        )
+      )
+    )
+  }
+
+  it should "parse date spreadsheet columns inside countIf" in {
+    val res = ValueParser.validate(
+      "${countIf(employeesFile.startDate before TODAY && employeesFile.endDate after employeesFile.startDate + 1d)}"
+    )
+    val id = FormComponentId("employeesFile")
+    def col(n: String) = SpreadsheetColumnDateCtx(id, n)
+    res.toOption.value should be(
+      TextExpression(
+        ScopedExpr.normal(
+          CountIf(
+            And(
+              DateBefore(col("startDate"), DateValueExpr(TodayDateExprValue)),
+              DateAfter(col("endDate"), DateExprWithOffset(col("startDate"), OffsetYMD(OffsetUnit.Day(1))))
+            )
+          )
+        )
+      )
+    )
+  }
+
+  it should "parse countIf over non-spreadsheet (addToList) fields" in {
+    val res = ValueParser.validate("${countIf(employeeAge > 50 && employeeName = 'Bob')}")
+    res.toOption.value should be(
+      TextExpression(
+        ScopedExpr.normal(
+          CountIf(
+            And(
+              GreaterThan(FormCtx(FormComponentId("employeeAge")), Constant("50")),
+              Equals(FormCtx(FormComponentId("employeeName")), Constant("Bob"))
+            )
+          )
+        )
+      )
+    )
+  }
+
+  it should "parse countIf as part of a larger expression" in {
+    val res = ValueParser.validate("${countIf(employeesFile.empAge >= 18) + 1}")
+    res.toOption.value should be(
+      TextExpression(
+        ScopedExpr.normal(
+          Add(
+            CountIf(
+              GreaterThanOrEquals(SpreadsheetColumnCtx(FormComponentId("employeesFile"), "empAge"), Constant("18"))
+            ),
+            Constant("1")
+          )
+        )
+      )
+    )
+  }
+
+  it should "not treat reserved suffixes as spreadsheet columns" in {
+    ValueParser.validate("${employeesFile.countryOfBirth}").toOption.value should be(
+      TextExpression(ScopedExpr.normal(SpreadsheetColumnCtx(FormComponentId("employeesFile"), "countryOfBirth")))
+    )
+    ValueParser.validate("${address.country}").toOption.value should be(
+      TextExpression(ScopedExpr.normal(AddressLens(FormComponentId("address"), AddressDetail.Country)))
+    )
+    ValueParser.validate("${employeesFile.count}").toOption.value should be(
+      TextExpression(ScopedExpr.normal(Count(FormComponentId("employeesFile"))))
+    )
+    ValueParser.validate("${form.lang}").toOption.value should be(
+      TextExpression(ScopedExpr.normal(LangCtx))
+    )
+  }
+
   it should "parse applicantNationality.column.InEU.count('1')" in {
     val res = ValueParser.validate("${applicantNationality.column.InEU.count('1')}")
     res.toOption.value should be(

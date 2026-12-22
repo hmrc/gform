@@ -35,6 +35,7 @@ import uk.gov.hmrc.gform.sharedmodel.formtemplate.InternalLink.PageLink
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.StringFnc.{ ShowAsUtr, ShowAsVrn }
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.UserField.Enrolment
 import uk.gov.hmrc.gform.sharedmodel.formtemplate._
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.{ DestinationIncludeIf, Destinations }
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.destinations.Destinations.DestinationPrint
 import uk.gov.hmrc.gform.sharedmodel.graph.DependencyGraph._
 
@@ -202,6 +203,103 @@ object FormTemplateValidator {
         .getOrElse(Invalid(s"$path: $fcId is not within AddToList component"))
       result
     }
+    Monoid.combineAll(results)
+  }
+
+  private def bulkUploadColumnsLookup(formTemplate: FormTemplate): Map[FormComponentId, Set[ColumnId]] =
+    formTemplate.formComponents { case fc @ IsBulkUpload(bulkUpload) =>
+      fc.id -> bulkUpload.spreadsheet.map(_.id).toSet
+    }.toMap
+
+  def validateUniqueSpreadsheetColumnIds(formTemplate: FormTemplate): ValidationResult = {
+    val columnOwners: List[(ColumnId, FormComponentId)] =
+      formTemplate.formComponents { case fc @ IsBulkUpload(bulkUpload) =>
+        bulkUpload.spreadsheet.map(_.id -> fc.id)
+      }.flatten
+
+    val results: List[ValidationResult] = columnOwners
+      .groupBy { case (columnId, _) => columnId }
+      .toList
+      .sortBy { case (columnId, _) => columnId.value }
+      .collect {
+        case (columnId, owners) if owners.size > 1 =>
+          Invalid(
+            s"Spreadsheet column id '${columnId.value}' is used ${owners.size} times (in Bulk Upload ${owners
+              .map { case (_, fcId) => fcId.value }
+              .distinct
+              .mkString(", ")}). Column ids must be unique within the form"
+          )
+      }
+
+    Monoid.combineAll(results)
+  }
+
+  private def validateSpreadsheetColumn(
+    bulkUploadColumns: Map[FormComponentId, Set[ColumnId]],
+    path: TemplatePath,
+    spreadsheetColumnCtx: SpreadsheetColumnCtx
+  ): ValidationResult = {
+    val SpreadsheetColumnCtx(formComponentId, column) = spreadsheetColumnCtx
+    bulkUploadColumns.get(formComponentId) match {
+      case None =>
+        Invalid(s"${path.path}: $formComponentId is not a Bulk Upload component in the form")
+      case Some(columns) if !columns.contains(ColumnId(column)) =>
+        Invalid(
+          s"${path.path}: column '$column' is not defined in the spreadsheet of Bulk Upload $formComponentId. Available columns: ${columns.toList
+            .map(_.value)
+            .sorted
+            .mkString(", ")}"
+        )
+      case _ => Valid
+    }
+  }
+
+  // Spreadsheet column references are validated wherever they appear: in the template (including nested inside
+  // date functions, periods, etc.), in top-level expressions and booleanExpressions (even if unused) and in
+  // destination includeIfs.
+  def validateSpreadsheetColumnReferences(
+    formTemplate: FormTemplate,
+    allExpressions: List[ExprWithPath],
+    expressionsContext: ExprSubstitutions,
+    booleanExpressionsContext: BooleanExprSubstitutions
+  ): ValidationResult = {
+    val bulkUploadColumns = bulkUploadColumnsLookup(formTemplate)
+
+    def refs(exprs: List[ExprWithPath]): List[(TemplatePath, SpreadsheetColumnCtx)] = exprs.flatMap { exprWithPath =>
+      exprWithPath.referenceInfos.collect { case ReferenceInfo.SpreadsheetColumnExpr(_, ctx) =>
+        exprWithPath.path -> ctx
+      }
+    }
+
+    val templateRefs: List[(TemplatePath, SpreadsheetColumnCtx)] = refs(allExpressions)
+
+    val expressionRefs: List[(TemplatePath, SpreadsheetColumnCtx)] = expressionsContext.expressions.toList.flatMap {
+      case (id, expr) => refs(LeafExpr(TemplatePath("expressions." + id.id), expr))
+    }
+
+    val booleanExpressionRefs: List[(TemplatePath, SpreadsheetColumnCtx)] =
+      booleanExpressionsContext.expressions.toList.flatMap { case (id, booleanExpr) =>
+        refs(LeafExpr(TemplatePath("booleanExpressions." + id.id), booleanExpr))
+      }
+
+    val destinationIncludeIfRefs: List[(TemplatePath, SpreadsheetColumnCtx)] = formTemplate.destinations match {
+      case d: Destinations.DestinationList =>
+        d.destinations.toList.flatMap { destination =>
+          destination.includeIf match {
+            case DestinationIncludeIf.IncludeIfValue(includeIf) =>
+              refs(
+                LeafExpr(TemplatePath(s"destinations.[id=${destination.id.id}].includeIf"), includeIf.booleanExpr.expr)
+              )
+            case DestinationIncludeIf.HandlebarValue(_) => Nil
+          }
+        }
+      case _ => Nil
+    }
+
+    val results = (templateRefs ++ expressionRefs ++ booleanExpressionRefs ++ destinationIncludeIfRefs).map {
+      case (path, spreadsheetColumnCtx) => validateSpreadsheetColumn(bulkUploadColumns, path, spreadsheetColumnCtx)
+    }
+
     Monoid.combineAll(results)
   }
 
@@ -1918,6 +2016,8 @@ object FormTemplateValidator {
       case DisplayAsEntered(_)                 => Valid
       case CountSelectedChoices(_)             => Valid
       case ChoicesCount(_)                     => Valid
+      case SpreadsheetColumnCtx(_, _)          => Valid
+      case CountIf(_)                          => Valid
       case TaskStatus(_)                       => Valid
       case LookupOps(_, _)                     => Valid
     }

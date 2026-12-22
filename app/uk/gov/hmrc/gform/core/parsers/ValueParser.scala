@@ -166,8 +166,21 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
 
   lazy val dataRetrieveDate: Parser[DateExpr] = dataRetrieveDateOffset | dataRetrieveDateExpr
 
+  // Keywords used as prefix (form., auth., ...) or suffix (.sum, .count, .country, ...) elsewhere are excluded.
+  lazy val spreadsheetColumnRef: Parser[(FormComponentId, String)] =
+    FormComponentId.unanchoredIdValidation.filter(id => !ValueParser.nonComponentPrefixes(id)) ~
+      ("." ~> alphabeticOnly.filter(column => !ValueParser.reservedSuffixes(column))) <~ not(".") ^^ {
+        case value ~ column => FormComponentId(value) -> column
+      }
+
+  lazy val spreadsheetColumnDate: Parser[DateExpr] = spreadsheetColumnRef ~ offsetYMD.? ^^ {
+    case (fcId, column) ~ maybeOffset =>
+      val date = SpreadsheetColumnDateCtx(fcId, column)
+      maybeOffset.fold[DateExpr](date)(offset => DateExprWithOffset(date, offset))
+  }
+
   lazy val dateExpr: Parser[DateExpr] =
-    dateExprTODAYOffset | dataRetrieveDateExpr | formCtxFieldDateWithOffset | dateExprExactQuoted | earliestOf | formCtxFieldDate
+    spreadsheetColumnDate | dateExprTODAYOffset | dataRetrieveDateExpr | formCtxFieldDateWithOffset | dateExprExactQuoted | earliestOf | formCtxFieldDate
 
   lazy val dateExprWithoutFormCtxFieldDate: Parser[DateExpr] =
     dateExprTODAYOffset | dataRetrieveDateExpr | formCtxFieldDateWithOffset | dateExprExactQuoted | earliestOf
@@ -247,6 +260,9 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
     | "form" ~ "." ~ "lang" ^^ { _ =>
       LangCtx
     }
+    | spreadsheetColumnRef ^^ { case (fcId, column) =>
+      SpreadsheetColumnCtx(fcId, column)
+    }
     | FormComponentId.unanchoredIdValidation ~ "." ~ addressDetail ^^ { case value ~ _ ~ addressDetail =>
       AddressLens(FormComponentId(value), addressDetail)
     }
@@ -282,6 +298,9 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
     }
     | "link" ~ "." ~ internalLinkParser ^^ { case _ ~ _ ~ internalLink =>
       LinkCtx(internalLink)
+    }
+    | "countIf(" ~> p4 <~ ")" ^^ { cond =>
+      CountIf(cond)
     }
     | FormComponentId.unanchoredIdValidation ~ ".column." ~ alphabeticOnly ~ ".count('" ~ alphaNumericWithSpace ~ "')" ^^ {
       case value ~ _ ~ column ~ _ ~ count ~ _ =>
@@ -757,6 +776,12 @@ trait ValueParser extends RegexParsers with PackratParsers with BasicParsers {
 }
 
 object ValueParser extends ValueParser with PackratParsingHelper {
+
+  private val nonComponentPrefixes: Set[String] = Set("form", "user", "auth", "param", "link", "dataRetrieve")
+
+  private val reservedSuffixes: Set[String] =
+    Set("sum", "count", "index", "column", "first", "periodTo", "periodFrom", "periodDue") ++
+      Set("line1", "line2", "line3", "line4", "postcode", "country")
 
   def validate(expression: String): Opt[ValueExpr] = validateWithParser(expression, exprDeterminer).map(_.rewrite)
 
