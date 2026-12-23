@@ -178,14 +178,14 @@ class SdesModule(
     objectStoreModule.objectStoreService
   )(ex, akkaModule.materializer)
 
-  private val dmsMetadataBulkUpdateService: DmsMetadataBulkUpdateAlgebra =
+  private val dmsMetadataBulkUpdateService: DmsMetadataBulkUpdateAlgebra[Future] =
     new DmsMetadataBulkUpdateService(
       envelopeModule.envelopeService,
       objectStoreModule.objectStoreService,
       sdesService,
       destinationWorkItemService,
       lockRepo
-    )
+    )(ex, akkaModule.materializer)
 
   private val dmsMetadataBulkUpdateSessionRepo = new DmsMetadataBulkUpdateSessionRepo(mongoModule.mongoComponent)
 

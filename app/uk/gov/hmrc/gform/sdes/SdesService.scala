@@ -27,6 +27,7 @@ import org.apache.pekko.actor.Scheduler
 import org.apache.pekko.stream.Materializer
 import org.apache.pekko.stream.scaladsl.Source
 import org.apache.pekko.util.ByteString
+import org.bson.types.ObjectId
 import org.mongodb.scala.bson.{ BsonArray, BsonDocument }
 import org.mongodb.scala.model.Filters.{ equal, lt }
 import org.mongodb.scala.model._
@@ -103,6 +104,8 @@ trait SdesAlgebra[F[_]] {
   )(implicit hc: HeaderCarrier, s: Scheduler): F[Either[UnexpectedState, Unit]]
 
   def resend(correlationId: CorrelationId)(implicit hc: HeaderCarrier): F[Unit]
+
+  def replaceWithWorkItem(sdesSubmission: SdesSubmission): F[ObjectId]
 
   def verifyEnvelopeAndSubmissionFiles(envelopeId: EnvelopeId)(implicit hc: HeaderCarrier): F[EnvelopeVerification]
 }
@@ -533,8 +536,8 @@ class SdesService(
                              submission.filePrefix,
                              submission.submissionPrefix
                            )
-                      res <- createWorkItem(submission)
-                    } yield res
+                      _ <- replaceWithWorkItem(submission)
+                    } yield ()
                   case None =>
                     Future.failed(
                       new RuntimeException(s"Correlation id [$correlationId] not found in mongo collection")
@@ -542,18 +545,18 @@ class SdesService(
                 }
     } yield result
 
-  private def createWorkItem(sdesSubmission: SdesSubmission): Future[Unit] = {
+  override def replaceWithWorkItem(sdesSubmission: SdesSubmission): Future[ObjectId] = {
     val sdesDestination = sdesSubmission.sdesDestination
     for {
-      _ <- destinationWorkItemAlgebra.pushWorkItem(
-             sdesSubmission.envelopeId,
-             sdesSubmission.formTemplateId,
-             sdesSubmission.submissionRef,
-             sdesDestination,
-             sdesSubmission.filePrefix,
-             sdesSubmission.submissionPrefix,
-             readyImmediately = true
-           )
+      workItemId <- destinationWorkItemAlgebra.pushWorkItem(
+                      sdesSubmission.envelopeId,
+                      sdesSubmission.formTemplateId,
+                      sdesSubmission.submissionRef,
+                      sdesDestination,
+                      sdesSubmission.filePrefix,
+                      sdesSubmission.submissionPrefix,
+                      readyImmediately = true
+                    )
       _ <-
         saveSdesSubmission(
           sdesSubmission.copy(
@@ -562,7 +565,7 @@ class SdesService(
             status = Replaced
           )
         )
-    } yield ()
+    } yield workItemId
   }
 
   override def verifyEnvelopeAndSubmissionFiles(

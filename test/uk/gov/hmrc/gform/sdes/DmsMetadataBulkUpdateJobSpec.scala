@@ -49,7 +49,7 @@ class DmsMetadataBulkUpdateJobSpec
   @volatile private var gate: Promise[Unit] = Promise.successful(())
 
   /** Even numbered envelopes match. The check of envelope e30's chunk and the update of e52's chunk fail */
-  private val algebra = new DmsMetadataBulkUpdateAlgebra {
+  private val algebra = new DmsMetadataBulkUpdateAlgebra[Future] {
     def preview(request: DmsMetadataBulkUpdateRequest)(implicit hc: HeaderCarrier) = {
       previewCalls.incrementAndGet()
       if (request.envelopeIds.contains("e30")) Future.failed(new RuntimeException("boom"))

@@ -17,6 +17,8 @@
 package uk.gov.hmrc.gform.sdes
 
 import cats.syntax.traverse._
+import org.apache.pekko.stream.Materializer
+import org.apache.pekko.stream.scaladsl.{ Sink, Source }
 import org.apache.pekko.util.ByteString
 import org.slf4j.LoggerFactory
 import play.api.libs.json.{ Json, OFormat }
@@ -25,13 +27,11 @@ import uk.gov.hmrc.gform.objectstore.ObjectStoreAlgebra
 import uk.gov.hmrc.gform.sdes.workitem.DestinationWorkItemAlgebra
 import uk.gov.hmrc.gform.sharedmodel.envelope.{ EnvelopeData, EnvelopeFile }
 import uk.gov.hmrc.gform.sharedmodel.form.{ EnvelopeId, FileId }
-import uk.gov.hmrc.gform.sharedmodel.sdes.NotificationStatus.Replaced
 import uk.gov.hmrc.gform.sharedmodel.sdes.{ SdesDestination, SdesSubmission }
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.mongo.lock.{ LockRepository, LockService }
 
 import java.nio.charset.StandardCharsets
-import java.time.Instant
 import java.util.regex.Pattern
 import scala.concurrent.duration._
 import scala.concurrent.{ ExecutionContext, Future }
@@ -119,11 +119,11 @@ object DmsMetadataEnvelopeUpdateResult {
   implicit val format: OFormat[DmsMetadataEnvelopeUpdateResult] = Json.format[DmsMetadataEnvelopeUpdateResult]
 }
 
-trait DmsMetadataBulkUpdateAlgebra {
-  def preview(request: DmsMetadataBulkUpdateRequest)(implicit hc: HeaderCarrier): Future[List[DmsMetadataEnvelopeMatch]]
+trait DmsMetadataBulkUpdateAlgebra[F[_]] {
+  def preview(request: DmsMetadataBulkUpdateRequest)(implicit hc: HeaderCarrier): F[List[DmsMetadataEnvelopeMatch]]
   def update(request: DmsMetadataBulkUpdateRequest)(implicit
     hc: HeaderCarrier
-  ): Future[List[DmsMetadataEnvelopeUpdateResult]]
+  ): F[List[DmsMetadataEnvelopeUpdateResult]]
 }
 
 class DmsMetadataBulkUpdateService(
@@ -132,8 +132,8 @@ class DmsMetadataBulkUpdateService(
   sdesAlgebra: SdesAlgebra[Future],
   destinationWorkItemAlgebra: DestinationWorkItemAlgebra[Future],
   lockRepository: LockRepository
-)(implicit ec: ExecutionContext)
-    extends DmsMetadataBulkUpdateAlgebra {
+)(implicit ec: ExecutionContext, m: Materializer)
+    extends DmsMetadataBulkUpdateAlgebra[Future] {
   import DmsMetadataBulkUpdateService._
 
   private val logger = LoggerFactory.getLogger(getClass)
@@ -146,7 +146,7 @@ class DmsMetadataBulkUpdateService(
   def preview(
     request: DmsMetadataBulkUpdateRequest
   )(implicit hc: HeaderCarrier): Future[List[DmsMetadataEnvelopeMatch]] =
-    inBatches(distinctIds(request.envelopeIds)) { envelopeId =>
+    inParallel(distinctIds(request.envelopeIds)) { envelopeId =>
       loadMetadataFiles(EnvelopeId(envelopeId), request)
         .map {
           case Left(error) => DmsMetadataEnvelopeMatch(envelopeId, Nil, matched = false, Some(error))
@@ -168,7 +168,7 @@ class DmsMetadataBulkUpdateService(
     else if (request.selectedFiles.isEmpty)
       Future.failed(new IllegalArgumentException("At least one metadata file must be selected"))
     else
-      inBatches(distinctIds(request.selectedFiles.map(_.envelopeId))) { envelopeId =>
+      inParallel(distinctIds(request.selectedFiles.map(_.envelopeId))) { envelopeId =>
         val selected =
           request.selectedFiles.filter(_.envelopeId.trim == envelopeId).map(f => (f.fileName, f.subDirectory)).toSet
         updateEnvelope(EnvelopeId(envelopeId), selected, request).recover { case ex =>
@@ -327,20 +327,7 @@ class DmsMetadataBulkUpdateService(
       }
 
   private def resend(envelopeId: EnvelopeId, submission: SdesSubmission): Future[String] =
-    for {
-      workItemId <- destinationWorkItemAlgebra.pushWorkItem(
-                      envelopeId,
-                      submission.formTemplateId,
-                      submission.submissionRef,
-                      submission.sdesDestination,
-                      submission.filePrefix,
-                      submission.submissionPrefix,
-                      readyImmediately = true
-                    )
-      _ <- sdesAlgebra.saveSdesSubmission(
-             submission.copy(lastUpdated = Some(Instant.now), isProcessed = true, status = Replaced)
-           )
-    } yield {
+    sdesAlgebra.replaceWithWorkItem(submission).map { workItemId =>
       logger.info(
         s"Created work item '$workItemId' to resend envelopeId '${envelopeId.value}' (replacing correlationId '${submission._id.value}')"
       )
@@ -380,14 +367,15 @@ class DmsMetadataBulkUpdateService(
 
   private def distinctIds(ids: List[String]): List[String] = ids.map(_.trim).filter(_.nonEmpty).distinct
 
-  // Envelopes are independent so are processed a few at a time in parallel
-  private def inBatches[A, B](as: List[A])(f: A => Future[B]): Future[List[B]] =
-    sequentially(as.grouped(parallelism).toList)(batch => Future.traverse(batch)(f)).map(_.flatten)
+  /** Envelopes are independent so up to `parallelism` are processed at once, with results in the original order */
+  private def inParallel[A, B](as: List[A])(f: A => Future[B]): Future[List[B]] =
+    mapAsync(as, parallelism)(f)
 
   private def sequentially[A, B](as: List[A])(f: A => Future[B]): Future[List[B]] =
-    as.foldLeft(Future.successful(List.empty[B])) { (acc, a) =>
-      acc.flatMap(bs => f(a).map(_ :: bs))
-    }.map(_.reverse)
+    mapAsync(as, 1)(f)
+
+  private def mapAsync[A, B](as: List[A], parallelism: Int)(f: A => Future[B]): Future[List[B]] =
+    Source(as).mapAsync(parallelism)(f).runWith(Sink.seq).map(_.toList)
 }
 
 object DmsMetadataBulkUpdateService {

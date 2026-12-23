@@ -16,6 +16,8 @@
 
 package uk.gov.hmrc.gform.sdes
 
+import org.apache.pekko.actor.ActorSystem
+import org.apache.pekko.stream.{ Materializer, SystemMaterializer }
 import org.apache.pekko.util.ByteString
 import org.bson.types.ObjectId
 import org.scalamock.scalatest.MockFactory
@@ -46,6 +48,9 @@ import scala.concurrent.duration.Duration
 class DmsMetadataBulkUpdateServiceSpec
     extends AnyWordSpec with Matchers with ScalaFutures with MockFactory with LoneElement {
   implicit val hc: HeaderCarrier = HeaderCarrier()
+  implicit private val materializer: Materializer = SystemMaterializer(
+    ActorSystem("DmsMetadataBulkUpdateServiceSpec")
+  ).materializer
 
   private val envelopeId = EnvelopeId("env-1")
   private val fileName = "sub-metadata.xml"
@@ -135,7 +140,7 @@ class DmsMetadataBulkUpdateServiceSpec
         ))
         .expects(*, *, *, *, *, *, *)
         .never()
-      (workItemAlgebra.pushWorkItem _).expects(*, *, *, *, *, *, *).never()
+      (sdesAlgebra.replaceWithWorkItem _).expects(*).never()
       this
     }
 
@@ -163,20 +168,7 @@ class DmsMetadataBulkUpdateServiceSpec
         })
         .returning(Future.successful(ObjectSummaryWithMd5(File("/f"), 1L, Md5Hash("md5"), Instant.now)))
       val workItemId = new ObjectId()
-      (f.workItemAlgebra.pushWorkItem _)
-        .expects(
-          envelopeId,
-          submission.formTemplateId,
-          submission.submissionRef,
-          SdesDestination.Dms,
-          None,
-          subDirectory,
-          true
-        )
-        .returning(Future.successful(workItemId))
-      (f.sdesAlgebra.saveSdesSubmission _)
-        .expects(where((s: SdesSubmission) => s._id == submission._id && s.status == NotificationStatus.Replaced))
-        .returning(Future.unit)
+      (f.sdesAlgebra.replaceWithWorkItem _).expects(submission).returning(Future.successful(workItemId))
 
       val result = f.update().loneElement
       result.error shouldBe None

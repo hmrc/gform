@@ -33,7 +33,7 @@ import scala.util.control.NonFatal
   * step rather than processing envelopes the new run is also processing.
   */
 class DmsMetadataBulkUpdateJob(
-  bulkUpdateAlgebra: DmsMetadataBulkUpdateAlgebra,
+  bulkUpdateAlgebra: DmsMetadataBulkUpdateAlgebra[Future],
   sessionRepo: DmsMetadataBulkUpdateSessionRepo
 )(implicit ec: ExecutionContext) {
   import DmsMetadataBulkUpdateJob._

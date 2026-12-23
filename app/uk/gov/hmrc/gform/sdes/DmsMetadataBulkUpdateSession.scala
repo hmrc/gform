@@ -16,7 +16,8 @@
 
 package uk.gov.hmrc.gform.sdes
 
-import play.api.libs.json.{ Format, JsError, JsString, JsSuccess, Json, OFormat, Reads, Writes }
+import play.api.libs.json.{ Format, Json, OFormat }
+import uk.gov.hmrc.gform.sharedmodel.formtemplate.ADTFormat
 import uk.gov.hmrc.mongo.play.json.formats.MongoJavatimeFormats
 
 import java.time.Instant
@@ -36,16 +37,8 @@ object DmsMetadataBulkUpdateStatus {
   /** Statuses in which a background job is working through the envelopes */
   val running: List[DmsMetadataBulkUpdateStatus] = List(Checking, Submitting)
 
-  implicit val format: Format[DmsMetadataBulkUpdateStatus] = Format(
-    Reads {
-      case JsString(s) =>
-        values
-          .find(_.value == s)
-          .fold[play.api.libs.json.JsResult[DmsMetadataBulkUpdateStatus]](JsError(s"Unknown status '$s'"))(JsSuccess(_))
-      case other => JsError(s"Expected status string, got $other")
-    },
-    Writes(status => JsString(status.value))
-  )
+  implicit val format: Format[DmsMetadataBulkUpdateStatus] =
+    ADTFormat.formatEnumeration(values.map(status => status.value -> status): _*)
 }
 
 final case class DmsMetadataBulkUpdateCriteria(

@@ -19,6 +19,7 @@ package uk.gov.hmrc.gform.sdes
 import cats.data.EitherT
 import org.apache.pekko.actor.ActorSystem
 import org.apache.pekko.stream.SystemMaterializer
+import org.bson.types.ObjectId
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{ times, verify, when }
 import org.scalatest.BeforeAndAfterAll
@@ -31,7 +32,7 @@ import uk.gov.hmrc.gform.repo.Repo
 import uk.gov.hmrc.gform.sharedmodel.SubmissionRef
 import uk.gov.hmrc.gform.sharedmodel.form.EnvelopeId
 import uk.gov.hmrc.gform.sharedmodel.formtemplate.FormTemplateId
-import uk.gov.hmrc.gform.sharedmodel.sdes.NotificationStatus.{ FileProcessed, FileReady, FileReceived }
+import uk.gov.hmrc.gform.sharedmodel.sdes.NotificationStatus.{ FileProcessed, FileReady, FileReceived, Replaced }
 import uk.gov.hmrc.gform.sharedmodel.sdes.{ CallBackNotification, CorrelationId, NotificationStatus, SdesDestination, SdesHistory, SdesNotifyRequest, SdesSubmission }
 import uk.gov.hmrc.gform.sdes.workitem.DestinationWorkItemAlgebra
 import uk.gov.hmrc.gform.envelope.EnvelopeAlgebra
@@ -117,6 +118,26 @@ class SdesServiceSpec extends AnyFlatSpec with Matchers with MockitoSugar with S
     verify(mockSdesConnector, times(0)).notifySDES(any[SdesNotifyRequest], any[SdesRouting])(any[HeaderCarrier])
     verify(mockObjectStoreService, times(1))
       .deleteZipFile(any[EnvelopeId], any[uk.gov.hmrc.gform.objectstore.ObjectStorePaths])(any[HeaderCarrier])
+  }
+
+  "replaceWithWorkItem" should "create a work item to resend the submission and mark the submission as replaced" in new Fixture {
+    val workItemId = new ObjectId()
+    when(
+      mockDestinationWorkItemService.pushWorkItem(
+        initialStateSdesSubmission.envelopeId,
+        initialStateSdesSubmission.formTemplateId,
+        initialStateSdesSubmission.submissionRef,
+        SdesDestination.Dms,
+        None,
+        None,
+        readyImmediately = true
+      )
+    ).thenReturn(Future.successful(workItemId))
+
+    sdesService.replaceWithWorkItem(initialStateSdesSubmission).futureValue shouldBe workItemId
+    current.get.status shouldBe Replaced
+    current.get.isProcessed shouldBe true
+    current.get.lastUpdated shouldBe defined
   }
 
   trait Fixture {
