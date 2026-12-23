@@ -90,6 +90,7 @@ class DmsMetadataBulkUpdateJobSpec
       lastUpdatedBy = "user",
       lastUpdated = now,
       uploadedFileName = Some("ids.csv"),
+      ticketReference = "INC123",
       criteria = criteria,
       envelopeIds = envelopeIds,
       envelopeCount = envelopeIds.size,

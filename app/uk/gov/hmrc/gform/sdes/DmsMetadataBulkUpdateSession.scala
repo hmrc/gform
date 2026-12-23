@@ -101,6 +101,7 @@ final case class DmsMetadataBulkUpdateSessionSummary(
   lastUpdatedBy: String,
   lastUpdated: Instant,
   uploadedFileName: Option[String],
+  ticketReference: String,
   criteria: DmsMetadataBulkUpdateCriteria,
   envelopeCount: Int,
   status: DmsMetadataBulkUpdateStatus,
@@ -115,6 +116,7 @@ object DmsMetadataBulkUpdateSessionSummary {
     "lastUpdatedBy",
     "lastUpdated",
     "uploadedFileName",
+    "ticketReference",
     "criteria",
     "envelopeCount",
     "status",
@@ -133,6 +135,7 @@ object DmsMetadataBulkUpdateSessionSummary {
 /** A bulk update of the form_id and/or classification_type in DMS metadata files, kept indefinitely as an audit of
   * what was changed and resent.
   *
+  * @param ticketReference the incident or ticket number the bulk update was made for
   * @param pendingMatches matches found so far by an in-progress check, which replace `matches` once complete
   * @param inFlightEnvelopeIds envelopes currently being submitted. If a submission is interrupted these are recorded
   *                            as outcome unknown rather than being resent
@@ -148,6 +151,7 @@ final case class DmsMetadataBulkUpdateSession(
   lastUpdatedBy: String,
   lastUpdated: Instant,
   uploadedFileName: Option[String],
+  ticketReference: String,
   criteria: DmsMetadataBulkUpdateCriteria,
   envelopeIds: List[String],
   envelopeCount: Int,
@@ -220,6 +224,7 @@ object DmsMetadataBulkUpdateSession {
 final case class DmsMetadataBulkUpdateSessionCreate(
   createdBy: String,
   uploadedFileName: Option[String],
+  ticketReference: String,
   criteria: DmsMetadataBulkUpdateCriteria,
   envelopeIds: List[String]
 )

@@ -35,12 +35,18 @@ class DmsMetadataBulkUpdateSessionController(
   private val logger = LoggerFactory.getLogger(getClass)
 
   private val maxEnvelopeIds = 2000
+  private val maxTicketReferenceLength = 100
 
   def create(): Action[DmsMetadataBulkUpdateSessionCreate] =
     Action.async(parse.json[DmsMetadataBulkUpdateSessionCreate]) { request =>
       val body = request.body
       val envelopeIds = body.envelopeIds.map(_.trim).filter(_.nonEmpty).distinct
+      val ticketReference = body.ticketReference.trim
       val errors = body.criteria.validationErrors ++ List(
+        if (ticketReference.isEmpty) Some("An incident or ticket number must be provided")
+        else if (ticketReference.length > maxTicketReferenceLength)
+          Some(s"The incident or ticket number must be $maxTicketReferenceLength characters or fewer")
+        else None,
         if (envelopeIds.isEmpty) Some("At least one envelope id must be provided") else None,
         if (envelopeIds.size > maxEnvelopeIds) Some(s"No more than $maxEnvelopeIds envelope ids can be provided")
         else None
@@ -55,6 +61,7 @@ class DmsMetadataBulkUpdateSessionController(
           lastUpdatedBy = body.createdBy,
           lastUpdated = now,
           uploadedFileName = body.uploadedFileName,
+          ticketReference = ticketReference,
           criteria = body.criteria,
           envelopeIds = envelopeIds,
           envelopeCount = envelopeIds.size,
@@ -64,7 +71,7 @@ class DmsMetadataBulkUpdateSessionController(
         )
         sessionRepo.insert(session).map { _ =>
           logger.info(
-            s"User '${body.createdBy}' created DMS metadata bulk update session '${session._id}' for ${envelopeIds.size} envelopes"
+            s"User '${body.createdBy}' created DMS metadata bulk update session '${session._id}' for ${envelopeIds.size} envelopes (incident or ticket number: $ticketReference)"
           )
           job.start(session)
           Created(Json.obj("_id" -> session._id))
@@ -160,7 +167,7 @@ class DmsMetadataBulkUpdateSessionController(
   ): Unit = {
     val c = session.criteria
     logger.info(
-      s"User '$user' confirmed DMS metadata bulk update session '${session._id}' for ${selectedFiles.size} metadata files in ${selectedFiles.map(_.envelopeId).distinct.size} envelopes (incorrect form_ids: ${c.incorrectFormIds
+      s"User '$user' confirmed DMS metadata bulk update session '${session._id}' (incident or ticket number: ${session.ticketReference}) for ${selectedFiles.size} metadata files in ${selectedFiles.map(_.envelopeId).distinct.size} envelopes (incorrect form_ids: ${c.incorrectFormIds
         .mkString(", ")}, incorrect classification_types: ${c.incorrectClassificationTypes
         .mkString(", ")}, new form_id: ${c.correctFormId.getOrElse("unchanged")}, new classification_type: ${c.correctClassificationType
         .getOrElse("unchanged")})"
