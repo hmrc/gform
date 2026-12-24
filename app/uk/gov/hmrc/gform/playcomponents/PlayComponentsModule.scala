@@ -120,6 +120,7 @@ class PlayComponentsModule(
     shutterModule.shutterController,
     sdesModule.sdesCallbackController,
     sdesModule.sdesController,
+    sdesModule.dmsMetadataBulkUpdateSessionController,
     sdesModule.destinationWorkItemController,
     submissionModule.workItemHistoryController,
     historyModule.historyController,
