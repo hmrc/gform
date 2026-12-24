@@ -8,13 +8,13 @@ object Dependencies {
 
   val parsebackVersion = "0.3"
   val handlebarsVersion = "4.5.8"
-  val hmrcMongoVersion = "2.14.0"
-  val bootstrapVersion = "10.9.0"
+  val hmrcMongoVersion = "2.15.0"
+  val bootstrapVersion = "10.10.0"
   val json4sVersion = "4.0.4"
   val circeVersion = "0.14.17"
 
   val compile = Seq(
-    "org.scala-lang.modules" %% "scala-xml" % "2.5.0",
+    "org.scala-lang.modules"       %% "scala-xml"                         % "2.5.0",
     "com.github.pureconfig"        %% "pureconfig"                        % "0.17.11",
     "uk.gov.hmrc.mongo"            %% "hmrc-mongo-work-item-repo-play-30" % hmrcMongoVersion,
     "uk.gov.hmrc"                  %% "bootstrap-backend-play-30"         % bootstrapVersion,
@@ -46,21 +46,22 @@ object Dependencies {
     "io.github.samueleresca"       %% "pekko-quartz-scheduler"            % "1.2.0-pekko-1.0.x",
     "org.apache.xmlgraphics"        % "fop"                               % "2.12",
     "org.jsoup"                     % "jsoup"                             % "1.23.2",
-    "org.apache.poi"                % "poi-ooxml"                         % "5.5.1",
+    "org.apache.poi"                % "poi-ooxml"                         % "6.0.1",
     "org.bouncycastle"              % "bcprov-jdk18on"                    % "1.86",
     "org.bouncycastle"              % "bcpg-jdk18on"                      % "1.86",
-    "org.bouncycastle"              % "bcpkix-jdk18on"                    % "1.86"
+    "org.bouncycastle"              % "bcpkix-jdk18on"                    % "1.86",
+    "com.google.code.findbugs"      % "jsr305"                            % "3.0.2" % Provided
   )
 
   def test(scope: String = "test") = Seq(
-    "uk.gov.hmrc"            %% "bootstrap-test-play-30" % bootstrapVersion    % scope,
-    "org.scalatestplus"      %% "scalacheck-1-14"        % "3.2.2.0"           % scope,
-    "org.playframework"      %% "play-test"              % "3.0.12"             % scope,
-    "org.playframework"      %% "play-filters-helpers"   % "3.0.12"             % scope,
-    "org.scalamock"          %% "scalamock"              % "5.2.0"             % scope,
-    "org.scalatest"          %% "scalatest"              % "3.2.20"            % scope,
-    "org.scalatestplus.play" %% "scalatestplus-play"     % "5.1.0"             % scope,
-    "org.jsoup"               % "jsoup"                  % "1.23.2"            % scope,
+    "uk.gov.hmrc"            %% "bootstrap-test-play-30" % bootstrapVersion % scope,
+    "org.scalatestplus"      %% "scalacheck-1-14"        % "3.2.2.0"        % scope,
+    "org.playframework"      %% "play-test"              % "3.0.12"         % scope,
+    "org.playframework"      %% "play-filters-helpers"   % "3.0.12"         % scope,
+    "org.scalamock"          %% "scalamock"              % "5.2.0"          % scope,
+    "org.scalatest"          %% "scalatest"              % "3.2.20"         % scope,
+    "org.scalatestplus.play" %% "scalatestplus-play"     % "5.1.0"          % scope,
+    "org.jsoup"               % "jsoup"                  % "1.23.2"         % scope,
     //"com.github.tomakehurst"  % "wiremock-jre8"               % "2.27.1"            % scope,
     "com.vladsch.flexmark" % "flexmark-all"            % "0.64.8"         % scope,
     "org.scalameta"       %% "munit"                   % "1.3.6"          % scope,
@@ -70,7 +71,16 @@ object Dependencies {
   )
 
   val dependencyOverrides = Seq(
-    "com.mchange" % "mchange-commons-java" % "0.6.1",
-    "com.mchange" % "c3p0"                 % "0.14.2"
+    "com.mchange"                       % "mchange-commons-java" % "0.7.1",
+    "com.mchange"                       % "c3p0"                 % "0.15.1",
+    "org.ow2.asm"                       % "asm"                  % "9.11.1",
+    "org.ow2.asm"                       % "asm-commons"          % "9.11.1",
+    "org.ow2.asm"                       % "asm-util"             % "9.11.1",
+    "org.ow2.asm"                       % "asm-tree"             % "9.11.1",
+    "ch.qos.logback"                    % "logback-classic"      % "1.6.10",
+    "com.rabbitmq"                      % "amqp-client"          % "5.39.0",
+    "io.netty"                          % "netty-codec-base"     % "4.2.22.Final",
+    "org.apache.httpcomponents.client5" % "httpclient5"          % "5.6.6",
+    "org.json"                          % "json"                 % "20261213"
   )
 }
