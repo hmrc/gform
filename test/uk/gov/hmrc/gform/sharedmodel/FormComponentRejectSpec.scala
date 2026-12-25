@@ -91,6 +91,7 @@ class FormComponentRejectSpec extends Spec with TableDrivenPropertyChecks {
       ("logical-quantifiers-atl-self-reference-via-forall",  "Boolean expression Forall(Contains(FormCtx(item),Constant(show))) used in ATL 'addAnotherItem' is referencing field 'item' from the same ATL - forall cannot reference field from the same ATL where it is used"),
       ("logical-quantifiers-non-atl-reference",      "Boolean expression Exists(Equals(FormCtx(name),Constant())) is referencing non-ATL field 'name' - exists can reference only ATL fields"),
       ("logical-quantifiers-missing-atl-reference",  "Boolean expression Exists(IsTrue) is not referring any ATL field - you need to drop 'exists' from your expression"),
+      ("welsh-email-template-missing",               "Welsh is declared in 'languages', so welsh emailTemplateId is required, for example: 'emailTemplateId': {'en': 'confirmation', 'cy': 'confirmation_cy'}"),
       // format: on
     )
     val appConfig = AppConfig.loadOrThrow(ConfigFactory.load())
